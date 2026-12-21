@@ -91,6 +91,19 @@ try {
     ok(/trackLog/.test(phone.reopen), 'reopen button: ' + phone.reopen);
   });
 
+  // On phones each All Sensors row is a card: the figures sit inside it, lined up under the sensor name.
+  const card = await page(`const tr = document.querySelector('#tableWrap tbody tr'), x = (el) => el.getBoundingClientRect(), row = x(tr);
+    const name = tr.querySelector('.ck input'), stats = [...tr.cells].slice(1).map((c) => x(c));
+    return { inset: Math.round(stats[2].left - row.left), right: Math.round(row.right - Math.max(...stats.map((s) => s.right))),
+      underName: Math.round(stats[2].left - x(name).right), minLabel: getComputedStyle(tr.cells[3], '::before').content, height: Math.round(row.height) }`);
+  T.check('Phone width: All Sensors cards keep their figures inside, under the name', (ok) => {
+    ok(card.inset >= 16, 'figures start ' + card.inset + ' px from the card edge');
+    ok(card.right >= 0, 'figures overflow the card by ' + -card.right + ' px');
+    ok(card.underName >= 0 && card.underName <= 16, 'figures start ' + card.underName + ' px after the tick box');
+    ok(/Min/.test(card.minLabel), 'Min label: ' + card.minLabel);
+    ok(card.height < 170, 'card height ' + card.height);
+  });
+
   T.check('No console errors, script exceptions or security policy violations', (ok) => ok(problems.length === 0, problems.join('\n      ')));
 } finally {
   await b.close();

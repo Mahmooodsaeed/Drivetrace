@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (2026-12-21)
+
+- **Phones: All Sensors cards.** Each sensor is now a compact card with proper inner spacing: its name, then the unit and reading count, then Min, Average and Max side by side, lined up under the name. Before, the labels sat against the card's edge and each sensor took six rows.
+
 ## 1.0.1 (2026-12-21)
 
 - **Fixed: CSV averages.** Runs of repeated values are stored compactly, and averages, medians and the health checks used to count each stored point once, which could skew them. For example, ten readings of 0 and one of 100 averaged 33.3 instead of 9.1. Every row of the file now counts.
