@@ -1,14 +1,9 @@
 // Checks DriveTrace's CSV reader against each supported app's layout, using small made-up files.
 // Run from the repository root:  node tests/csv-formats.mjs
 // The reader is lifted straight from viewer/index.html, so this tests the code that ships.
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { parseCsv, finish } from './app.mjs';
 
 process.env.TZ = 'UTC'; // epoch and "Z" stamps become wall-clock time; pin the zone so results are stable
-const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'viewer', 'index.html'), 'utf8');
-const a = html.indexOf('/* ---------- units ---------- */'), b = html.indexOf('const idx=');
-const { parseCsv, finish } = new Function('const fin=Number.isFinite;\n' + html.slice(a, b) + '\nreturn {parseCsv,finish};')();
 
 const rows = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('\n');
 const p2 = (n) => String(n).padStart(2, '0');

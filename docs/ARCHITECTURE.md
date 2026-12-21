@@ -10,7 +10,7 @@ File ─► parseBrc / parseCsv ─► finish() ─► load() ─► readouts ·
 
 1. **`openFile`** reads the file into an `ArrayBuffer`. A file whose header string is `CARSCANNERRECORD` goes to `parseBrc`; anything else is decoded as UTF-8 text and goes to `parseCsv`.
 2. Both parsers return the same shape: `{meta, app, sensors: [{id, name, unit, t: [...], v: [...]}]}`, with `t` in seconds from the start of the trip and `meta.startMs` as the start time when the file has one.
-3. **`finish`** sorts readings by time, converts units (see below), and works out each sensor's minimum, maximum, mean, median and robust chart limits.
+3. **`finish`** sorts readings by time, converts units (see below), and works out each sensor's minimum, maximum, mean, median and robust chart limits, weighting each point by the rows it stands for.
 4. **`load`** stores the result in `D` and renders every section.
 
 ## The `.brc` format
@@ -49,7 +49,7 @@ Dates become local wall-clock time, the same convention as the `.brc` start time
 
 **Column names:** the last bracket in a header is the unit (`Engine RPM(rpm)`, `Speed (OBD)(km/h)`) unless it reads like a qualifier, such as `(calibrated)` or `(Measured)`. When two columns would end up with the same name, like Torque's `G(x)` and `G(y)`, both keep their full header. Time columns are never treated as sensors.
 
-**Missing values:** empty cells, `-` and anything else that isn't a number are skipped. Exported CSVs often repeat a value until the next reading, so runs of the same value are stored as their first and last points, plus one point every 10 seconds to keep the chart line unbroken.
+**Missing values:** empty cells, `-` and anything else that isn't a number are skipped. Exported CSVs repeat a value on every row until the next reading, so a run of the same value is stored as its first and last rows, plus one point every 10 seconds to keep the chart line unbroken, and the last row before any 5-second gap. Each stored point carries `c`, the number of rows it stands for, so the statistics, health checks and distance count every row of the file, exactly as if none had been dropped.
 
 **App detection:** a file with both `Device Time` and `GPS Time` columns is from Torque Pro. A wide file whose first column is `time` holding clock times is from Car Scanner. The app's name labels the file and is used in the notes.
 
@@ -73,7 +73,7 @@ Dates become local wall-clock time, the same convention as the `.brc` start time
 
 ## Trip figures
 
-- **Distance:** the change in a trip distance sensor (`Distance travelled`, Torque's `Trip Distance`) or, failing that, vehicle speed integrated over time.
+- **Distance:** the change in a trip distance sensor (`Distance travelled`, Torque's `Trip Distance`) or, failing that, vehicle speed integrated over time (`speedKm`). A step counts when its rows are less than 5 seconds apart on average, so steady cruising counts in full and recording gaps don't.
 - **Fuel used:** the change in `Fuel used` (Torque: `Fuel used (trip)`). **Average consumption** is distance ÷ fuel.
 
 ## Health checks
@@ -114,12 +114,15 @@ Checks only run on sensors that are present, and most only count readings once t
 
 ## Hosting
 
-`viewer/` is the whole site. `.github/workflows/pages.yml` runs the CSV tests, copies `viewer/` plus the social preview image (as `og.jpg`) and the logo, and deploys them to GitHub Pages at <https://mahmooodsaeed.github.io/drivetrace/>.
+`viewer/` is the whole site. `tools/build-site.mjs` copies it with the social preview image (as `og.jpg`) and the logo, and adds a Content Security Policy. `.github/workflows/pages.yml` runs the parser tests, builds the site, runs the browser test on that build, and deploys it to GitHub Pages at <https://mahmooodsaeed.github.io/drivetrace/>.
 
 - `index.html` carries the search and link-preview tags: description, canonical URL, Open Graph and Twitter card, and `WebApplication` structured data.
 - `manifest.webmanifest` and the icons (`tools/icons.mjs` renders them) give DriveTrace its name and icon when added to a phone's home screen.
 - `sitemap.xml` lists the page for search engines.
+- The **Content Security Policy** (`tools/csp.mjs`) allows the page's inline scripts by their SHA-256 hashes, worked out from the built file, plus Google Fonts and the page's own images. Anything injected into the page can't run, and the page can't connect anywhere. It is added only to the built site, so `viewer/index.html` still opens straight from disk.
 
 ## Export
 
 **Charted Sensors** and **All Sensors** write a CSV with one row per second of the current view: `time_s`, `clock`, then a column per sensor named `Name (unit)`. Each cell holds the latest reading at or before that second. **Copy as CSV** puts the same text on the clipboard. DriveTrace can open its own export.
+
+Downloads use a `blob:` link. When `window.claude` exists (DriveTrace running as a Claude artifact, whose sandboxed frame blocks downloads), the file goes through Claude's download API instead. Nothing else in the page talks to a host.

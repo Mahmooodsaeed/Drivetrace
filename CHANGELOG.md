@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-12-21)
+
+- **Fixed: CSV averages.** Runs of repeated values are stored compactly, and averages, medians and the health checks used to count each stored point once, which could skew them. For example, ten readings of 0 and one of 100 averaged 33.3 instead of 9.1. Every row of the file now counts.
+- **Fixed: distance from speed.** In a CSV without a distance sensor, steady cruising of 5 seconds or more could be left out of the trip distance. It now counts in full, while real recording gaps are still skipped.
+- **Security:** the online version sends a Content Security Policy that only lets DriveTrace's own scripts run.
+- **Accessibility:** the page header is a standard `<header>` landmark.
+- **Removed** a Claude-only script that kept form text across reloads. The Claude download fallback stays, and is documented.
+- **Tests:** `.brc` files, damaged files, statistics and distance, plus a headless Chrome test of the whole page, run on every push and before every deploy.
+
 ## 1.0.0 (2026-12-21)
 
 First public release, online at <https://mahmooodsaeed.github.io/drivetrace/>.

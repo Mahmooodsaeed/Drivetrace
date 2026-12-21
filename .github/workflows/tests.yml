@@ -1,0 +1,33 @@
+# Runs every test on pushes and pull requests. (Deploys run the same tests in pages.yml.)
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Parser tests
+        run: |
+          node tests/csv-formats.mjs
+          node tests/parsers.mjs
+
+      - name: Browser test of the source
+        run: node tests/browser-smoke.mjs
+
+      - name: Browser test of the built site
+        run: |
+          node tools/build-site.mjs _site
+          node tests/browser-smoke.mjs
+        env:
+          SITE_DIR: _site

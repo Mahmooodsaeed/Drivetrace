@@ -1,0 +1,98 @@
+// Drives the real page in headless Chrome: opening files, the sample trip, charts, fault codes, export, theme and
+// phone layout, and fails on any console error, script exception or Content Security Policy violation.
+// Needs Node 22+ and Chrome or Edge. Run from the repository root:
+//   node tests/browser-smoke.mjs              tests viewer/
+//   SITE_DIR=_site node tests/browser-smoke.mjs   tests a built site (CI runs it on the one it deploys)
+import { startBrowser } from '../tools/browser.mjs';
+import { runner } from './app.mjs';
+
+const T = runner(`Browser smoke test (${process.env.SITE_DIR || 'viewer/'})`);
+const b = await startBrowser({ port: 5182, debugPort: 9342, siteDir: process.env.SITE_DIR });
+const problems = [];
+b.on((m) => {
+  if (m.method === 'Runtime.exceptionThrown') problems.push('exception: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
+  if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') problems.push(`${m.params.entry.source}: ${m.params.entry.text}`);
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') problems.push('console.error: ' + m.params.args.map((a) => a.value ?? a.description).join(' '));
+});
+
+// Runs page code; `open(name, text)` hands a file to the page's file input the way the Open File button does.
+const page = (code) => b.evaluate(`(async () => {
+  const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const open = async (name, text) => { const dt = new DataTransfer(); dt.items.add(new File([text], name)); $('file').files = dt.files; $('file').dispatchEvent(new Event('change', { bubbles: true })); for (let i = 0; i < 40 && document.body.hasAttribute('aria-busy'); i++) await wait(100); await wait(400); };
+  ${code}
+})()`);
+
+try {
+  await b.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await b.go('/');
+  await b.evaluate('localStorage.clear()');
+  await b.go('/');
+
+  const start = await page(`return { empty: !$('empty').hidden, header: !!document.querySelector('header'), title: document.title }`);
+  T.check('Opening screen: header landmark and title', (ok) => {
+    ok(start.empty, 'empty state hidden');
+    ok(start.header, 'no <header> element');
+    ok(/DriveTrace/.test(start.title), 'title ' + start.title);
+  });
+
+  const bad = await page(`await open('notes.csv', 'hello,world\\nfoo,bar'); return { err: $('err').hidden ? '' : $('err').textContent }`);
+  T.check('A file it can\'t read shows a clear error', (ok) => ok(/Couldn't open notes\.csv/.test(bad.err), 'error text: ' + bad.err));
+
+  const sample = await page(`$('sampleBtn').click(); await wait(800);
+    return { readouts: $('readouts').innerText, health: $('health').textContent, findings: document.querySelectorAll('#findings li').length,
+      charts: document.querySelectorAll('#charts canvas').length, rows: document.querySelectorAll('#tableWrap tbody tr').length }`);
+  T.check('Sample trip: trip figures, health check, charts and table', (ok) => {
+    ok(/km\/L/.test(sample.readouts) && /Distance/.test(sample.readouts), 'readouts: ' + sample.readouts.replace(/\n/g, ' '));
+    ok(/Health Check/i.test(sample.health) && sample.findings >= 5, `health "${sample.health}", ${sample.findings} findings`);
+    ok(sample.charts >= 6, 'chart canvases ' + sample.charts);
+    ok(sample.rows === 11, 'table rows ' + sample.rows);
+  });
+
+  const zoom = await page(`const before = $('range').textContent; $('zin').click(); await wait(200); const after = $('range').textContent; $('zreset').click(); return { before, after }`);
+  T.check('Zoom in changes the visible range', (ok) => ok(zoom.after !== zoom.before && / of /.test(zoom.after), `"${zoom.before}" → "${zoom.after}"`));
+
+  const theme = await page(`const a = document.documentElement.dataset.mode; $('modeBtn').click(); await wait(150); const c = document.documentElement.dataset.mode; $('modeBtn').click(); return { a, c }`);
+  T.check('Theme switch', (ok) => ok(theme.c && theme.c !== theme.a, `${theme.a} → ${theme.c}`));
+
+  const dtc = await page(`$('dtcInput').value = 'P0171 p0420 junk U0100'; $('dtcInput').dispatchEvent(new Event('input')); await wait(100);
+    return [...document.querySelectorAll('#dtcOut .dtc')].map((d) => d.innerText.replace(/\\s+/g, ' '))`);
+  T.check('Fault code decoder', (ok) => {
+    ok(dtc.length === 3, 'codes found ' + dtc.length);
+    ok(/P0171 System Too Lean/i.test(dtc[0] || ''), 'P0171: ' + dtc[0]);
+  });
+
+  // The download is caught before it starts: the file's Blob is kept as it's handed to a blob: link.
+  const exp = await page(`let got = null, blob = null; const click = HTMLAnchorElement.prototype.click, make = URL.createObjectURL;
+    URL.createObjectURL = (b) => { blob = b; return make(b); };
+    HTMLAnchorElement.prototype.click = function () { got = { name: this.download }; };
+    $('dlAll').click(); await wait(300); HTMLAnchorElement.prototype.click = click; URL.createObjectURL = make;
+    if (!got || !blob) return null; const text = await blob.text(); return { name: got.name, head: text.split('\\r\\n')[0], rows: text.split('\\r\\n').length }`);
+  T.check('Export all sensors as CSV', (ok) => {
+    ok(exp, 'no download started');
+    ok(exp && exp.name === 'sample.csv', 'file name ' + exp?.name);
+    ok(exp && exp.head.startsWith('time_s,clock,') && exp.rows > 1000, `header "${exp?.head.slice(0, 40)}", ${exp?.rows} rows`);
+  });
+
+  const torque = await page(`const rows = ['GPS Time, Device Time, Longitude, Latitude,Speed (OBD)(km/h),Engine RPM(rpm),Engine Coolant Temperature(°C),Trip Distance(km)'];
+    for (let i = 0; i < 300; i++) { const s = i % 60, m = 5 + Math.floor(i / 60); rows.push(\`Sun Nov 29 17:0\${m}:\${String(s).padStart(2, '0')} GMT+05:00 2026,29-Nov-2026 17:0\${m}:\${String(s).padStart(2, '0')}.250,0,0,\${i < 30 ? 0 : 60},\${i < 30 ? 750 : 2100},\${i % 9 ? 88 : '-'},\${(i / 60).toFixed(2)}\`); }
+    await open('trackLog-2026-Nov-29_17-05-00.csv', rows.join('\\n'));
+    return { meta: $('meta').innerText, readouts: $('readouts').innerText, sensors: [...document.querySelectorAll('#tableWrap tbody tr')].map((r) => r.cells[0].innerText) }`);
+  T.check('Torque Pro log', (ok) => {
+    ok(/Torque Pro log/.test(torque.meta) && /29 Nov 2026, 17:05/.test(torque.meta), 'meta: ' + torque.meta.replace(/\n/g, ' · '));
+    ok(/Distance\s*5(\.0)?\s*km/.test(torque.readouts), 'readouts: ' + torque.readouts.replace(/\n/g, ' '));
+    ok(torque.sensors.includes('Speed (OBD)') && !torque.sensors.some((s) => /time/i.test(s)), 'sensors: ' + torque.sensors.join(', '));
+  });
+
+  await b.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await b.go('/');
+  const phone = await page(`$('sampleBtn').click(); await wait(800); return { over: document.documentElement.scrollWidth - document.documentElement.clientWidth, reopen: $('reopenBtn').textContent }`);
+  T.check('Phone width: no sideways scrolling, and Reopen remembers the last file', (ok) => {
+    ok(phone.over <= 0, 'page is wider than the screen by ' + phone.over + ' px');
+    ok(/trackLog/.test(phone.reopen), 'reopen button: ' + phone.reopen);
+  });
+
+  T.check('No console errors, script exceptions or security policy violations', (ok) => ok(problems.length === 0, problems.join('\n      ')));
+} finally {
+  await b.close();
+}
+T.done();

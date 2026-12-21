@@ -14,7 +14,7 @@ Then open <http://localhost:5180/> and choose **Try a Sample Trip**.
 
 ## Before you open a pull request
 
-1. **Run the CSV tests:** `node tests/csv-formats.mjs`. Add a case when you add or change a file layout.
+1. **Run the tests:** `npm test` (CSV layouts, `.brc` files, damaged files, statistics) and `npm run test:browser` (the whole page in headless Chrome; needs Node 22+ and Chrome or Edge). Add a case when you add or change a file layout.
 2. **Open a real file** of each kind you touched, plus the sample trip.
 3. **Check both themes** (sun/moon button) and a **phone width** (about 390 px).
 4. If the UI changed visibly, **regenerate the screenshots**:
@@ -23,7 +23,7 @@ Then open <http://localhost:5180/> and choose **Try a Sample Trip**.
    ```
 5. Add a line to `CHANGELOG.md`.
 
-Every push to `main` that changes `viewer/` is published to <https://mahmooodsaeed.github.io/drivetrace/> by `.github/workflows/pages.yml`, after the CSV tests pass. If you change the logo, run `node tools/icons.mjs` to update the app icons.
+Every push and pull request runs the tests (`.github/workflows/tests.yml`). A push to `main` that changes `viewer/` is then published to <https://mahmooodsaeed.github.io/drivetrace/> by `.github/workflows/pages.yml`, which builds the site with `node tools/build-site.mjs` and runs the browser test on that exact build first. If you change the logo, run `node tools/icons.mjs` to update the app icons.
 
 ## Code notes
 

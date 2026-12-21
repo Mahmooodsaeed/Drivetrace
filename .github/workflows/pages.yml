@@ -1,4 +1,4 @@
-# Publishes viewer/ to GitHub Pages at https://mahmooodsaeed.github.io/drivetrace/
+# Publishes viewer/ to GitHub Pages at https://mahmooodsaeed.github.io/drivetrace/ once every test passes.
 name: Deploy to GitHub Pages
 
 on:
@@ -8,6 +8,7 @@ on:
       - 'viewer/**'
       - 'docs/screenshots/social-preview.jpg'
       - 'docs/logo.svg'
+      - 'tools/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -28,16 +29,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
 
-      - name: Check the CSV reader
-        run: node tests/csv-formats.mjs
-
-      - name: Assemble the site
+      - name: Parser tests
         run: |
-          mkdir _site
-          cp -r viewer/. _site/
-          cp docs/screenshots/social-preview.jpg _site/og.jpg
-          cp docs/logo.svg _site/logo.svg
+          node tests/csv-formats.mjs
+          node tests/parsers.mjs
+
+      - name: Build the site
+        run: node tools/build-site.mjs _site
+
+      - name: Browser test of the built site
+        run: node tests/browser-smoke.mjs
+        env:
+          SITE_DIR: _site
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

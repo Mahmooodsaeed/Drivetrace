@@ -30,6 +30,8 @@ Key facts:
 - [The app](https://github.com/Mahmooodsaeed/drivetrace/blob/main/viewer/index.html): parsers, charts, health checks, fault code decoder, export
 - [.brc command-line reader](https://github.com/Mahmooodsaeed/drivetrace/blob/main/parse_brc.py)
 - [CSV format tests](https://github.com/Mahmooodsaeed/drivetrace/blob/main/tests/csv-formats.mjs)
+- [.brc, damaged file and statistics tests](https://github.com/Mahmooodsaeed/drivetrace/blob/main/tests/parsers.mjs)
+- [Browser test](https://github.com/Mahmooodsaeed/drivetrace/blob/main/tests/browser-smoke.mjs)
 
 ## Optional
 

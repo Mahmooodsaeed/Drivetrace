@@ -167,10 +167,12 @@ viewer/                 the site published to GitHub Pages
   sitemap.xml           for search engines
 parse_brc.py            command-line .brc reader and CSV converter
 dev-server.mjs          local preview at http://localhost:5180/
-tests/csv-formats.mjs   CSV reader tests for every supported app's layout
+tests/                  CSV layouts, .brc files, damaged files and statistics (npm test),
+                        and a headless Chrome test of the whole page (npm run test:browser)
 tools/screenshots.mjs   regenerates the README screenshots (headless Chrome)
 tools/icons.mjs         regenerates the app icons in viewer/
-.github/workflows/      deploys viewer/ to GitHub Pages on every push to main
+tools/build-site.mjs    builds the GitHub Pages site, with its Content Security Policy
+.github/workflows/      runs the tests on every push, and deploys viewer/ to GitHub Pages
 docs/                   screenshots, logo and architecture notes
 ```
 
