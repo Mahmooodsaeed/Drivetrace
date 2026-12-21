@@ -1,6 +1,7 @@
 // Regenerates the README screenshots from the built-in sample trip (made-up data).
 // Needs Node 22+ and Chrome or Edge. Run from the repository root:
-//   node tools/screenshots.mjs
+//   node tools/screenshots.mjs                    every screenshot
+//   node tools/screenshots.mjs social-preview     only the ones named
 // Set CHROME=/path/to/chrome if it isn't found automatically.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -37,7 +38,9 @@ async function point(i, f, touch) {
   await sleep(250);
 }
 
+const only = process.argv.slice(2);
 async function scene({ name, width = 1440, height = 900, scale = 2, mobile = false, mode = 'dark', sample = true, run = '', hover, format = 'webp' }) {
+  if (only.length && !only.includes(name)) return;
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile });
   await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
   await go('/');
@@ -75,8 +78,12 @@ try {
   await scene({ name: 'mobile-sensors-picker', ...phone, run: `document.getElementById('picker').open = true; $to('charts-h'); scrollBy(0, 150);` });
   await scene({ name: 'mobile-fault-codes', ...phone, run: `${codes} $to('faults');` });
 
-  // GitHub social preview (Settings > General > Social preview): 1280x640, must stay under 1 MB.
-  await scene({ name: 'social-preview', width: 1280, height: 640, scale: 1, format: 'jpeg', run: fold, hover: [0, 0.6] });
+  // Link preview image: the light opening screen, 2:1. The site serves it as og.jpg (tools/build-site.mjs), and it can be
+  // uploaded as the repo's social preview (Settings > General > Social preview), which must stay under 1 MB.
+  // The footer is hidden and the opening card stretched to the bottom edge, as it looks on a taller screen.
+  await scene({ name: 'social-preview', width: 1280, height: 640, scale: 2, mode: 'light', sample: false, format: 'jpeg', run: `
+    document.querySelector('footer').style.display = 'none';
+    const card = document.getElementById('empty'); card.style.minHeight = (innerHeight - card.getBoundingClientRect().top - 24) + 'px';` });
 } finally {
   await close();
 }

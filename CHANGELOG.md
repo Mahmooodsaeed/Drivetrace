@@ -2,6 +2,7 @@
 
 ## 1.0.3 (2026-12-21)
 
+- **Link previews:** the image shown when the site is shared is now the light opening screen.
 - **Opening screen:** the heading is now "Visualize Your Car Data".
 - **Footer:** what DriveTrace is and isn't affiliated with, links to the source, how it works, privacy and problem reports, a Buy Me a Coffee button and the author's LinkedIn.
 
