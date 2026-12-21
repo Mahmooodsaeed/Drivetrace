@@ -4,7 +4,7 @@
 
 Key facts:
 
-- Use: download the repository and open `viewer/index.html` in a browser, or run `node dev-server.mjs` and open `http://localhost:5180/`. Choose Open File or drop a file on the page. A built-in sample trip (made-up data) shows every feature.
+- Use: open https://mahmooodsaeed.github.io/drivetrace/ in any browser, on a computer or phone (it can be added to the home screen). For offline use, download the repository and open `viewer/index.html`, or run `node dev-server.mjs` and open `http://localhost:5180/`. Choose Open File or drop a file on the page. A built-in sample trip (made-up data) shows every feature.
 - `.brc` files: Car Scanner ELM OBD2 recordings, little-endian with .NET length-prefixed strings. Header `CARSCANNERRECORD`, int32 version, 1 byte, profile, car profile, adapter, int64 .NET ticks start time. Sensor definitions start with int32 `0x00D56190`; readings with int32 `0x01274350` followed by float64 seconds, int32 sensor id and float64 value.
 - `parse_brc.py` converts a `.brc` file to CSV from the command line (Python 3, standard library only).
 - CSV layouts: Car Scanner wide (`time` column with clock times, one column per sensor named `Name (unit)`) and long (`SECONDS;PID;VALUE;UNITS`); Torque Pro `trackLog-*.csv` (reads `Device Time`, ignores `GPS Time`, `-` means no reading); OBDLink and OBD Fusion (time in seconds or as a date and time); other one-column-per-sensor CSVs, comma, semicolon or tab separated.
@@ -19,6 +19,7 @@ Key facts:
 
 ## Docs
 
+- [DriveTrace (live)](https://mahmooodsaeed.github.io/drivetrace/): the app itself
 - [README](https://github.com/Mahmooodsaeed/drivetrace/blob/main/README.md): features, screenshots, use, supported apps and files, FAQ, troubleshooting
 - [Architecture](https://github.com/Mahmooodsaeed/drivetrace/blob/main/docs/ARCHITECTURE.md): parsers, the `.brc` format, CSV and time stamp handling, unit conversion, health check rules, charts, storage, export
 - [Changelog](https://github.com/Mahmooodsaeed/drivetrace/blob/main/CHANGELOG.md): what's in each version

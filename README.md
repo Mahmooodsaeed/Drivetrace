@@ -7,8 +7,11 @@
 **A free OBD2 log viewer that runs in your browser.**<br>
 Open a Car Scanner `.brc` recording or a CSV log from Torque Pro, OBDLink or OBD Fusion, and see every sensor as a chart, an engine health check, trip figures and a fault code decoder.
 
+### [▶ Open DriveTrace](https://mahmooodsaeed.github.io/drivetrace/)
+
 [Features](#features) · [Screenshots](#screenshots) · [Use it](#use-it) · [Supported apps](#supported-apps-and-files) · [FAQ](#faq) · [Support](#-support)
 
+[![Open DriveTrace](https://img.shields.io/badge/open-DriveTrace-34d399)](https://mahmooodsaeed.github.io/drivetrace/)
 ![License: MIT](https://img.shields.io/badge/license-MIT-34d399)
 ![No build step](https://img.shields.io/badge/build-none-5ab8ff)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-f3b54a)
@@ -23,7 +26,7 @@ DriveTrace is an **OBD2 data log viewer and analyser** for trips recorded with a
 
 It's the easy way to **open a Car Scanner `.brc` file on a computer**: the app's own recording format is decoded directly, with no export step. Torque Pro, OBDLink and OBD Fusion CSV logs work too.
 
-It's one HTML file. There's no install, no account and no upload: your recordings are read in the browser and never leave your device.
+**[Open DriveTrace](https://mahmooodsaeed.github.io/drivetrace/)** on a computer or phone. It's one HTML file. There's no install, no account and no upload: your recordings are read in the browser and never leave your device.
 
 ## Features
 
@@ -89,11 +92,12 @@ It's one HTML file. There's no install, no account and no upload: your recording
 
 ## Use it
 
-1. **Download DriveTrace:** Code → Download ZIP, or `git clone https://github.com/Mahmooodsaeed/drivetrace.git`.
-2. Open **`viewer/index.html`** in Chrome, Edge, Firefox or Safari.
-3. Choose **Open File** or drop a recording on the page. No file to hand? Choose **Try a Sample Trip**.
+1. Open **<https://mahmooodsaeed.github.io/drivetrace/>** in Chrome, Edge, Firefox or Safari.
+2. Choose **Open File** or drop a recording on the page. No file to hand? Choose **Try a Sample Trip**.
 
-Prefer a local address? Run `node dev-server.mjs` (Node.js 18 or newer) and open <http://localhost:5180/>.
+**On a phone:** open the same link, tap **Open File** and pick the recording from Files, Downloads or Google Drive. Use **Add to Home screen** (Chrome's ⋮ menu, or Safari's Share menu) to keep DriveTrace one tap away.
+
+**Offline or on your own computer:** download the repository (Code → Download ZIP, or `git clone https://github.com/Mahmooodsaeed/drivetrace.git`) and open `viewer/index.html`. Or run `node dev-server.mjs` (Node.js 18 or newer) and open <http://localhost:5180/>.
 
 ### Getting a recording out of your app
 
@@ -131,7 +135,7 @@ Time stamps can be ISO (`2026-11-29 17:05:40`), `29-Nov-2026 17:05:40.123`, `11/
 ## FAQ
 
 **How do I open a `.brc` file on my computer?**
-Open `viewer/index.html` and drop the `.brc` file on the page. A `.brc` file is a Car Scanner ELM OBD2 recording: a binary file that normally only the app can read. DriveTrace decodes it in the browser. The layout is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-brc-format).
+Open [DriveTrace](https://mahmooodsaeed.github.io/drivetrace/) and drop the `.brc` file on the page. A `.brc` file is a Car Scanner ELM OBD2 recording: a binary file that normally only the app can read. DriveTrace decodes it in the browser. The layout is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-brc-format).
 
 **Can I convert a `.brc` file to CSV or Excel?**
 Yes. Open it in DriveTrace and use **Export → All Sensors** for a CSV with one row per second, or run `parse_brc.py` to get every reading.
@@ -140,7 +144,7 @@ Yes. Open it in DriveTrace and use **Export → All Sensors** for a CSV with one
 No. It reads files, and trip recordings hold sensor readings, not fault codes. Read the codes in your OBD2 app, then paste them into the **Fault Codes** box to see what each one means.
 
 **Are my recordings uploaded anywhere?**
-No. Files are read in your browser and never leave your device. The only thing loaded from the internet is the Barlow font from Google Fonts. There's no analytics and no tracking.
+No. Files are read in your browser and never leave your device. The page itself is served by GitHub Pages, and the only other thing loaded from the internet is the Barlow font from Google Fonts. There's no analytics and no tracking.
 
 **Why does the health check say a sensor is "Not in this recording"?**
 Your app only records the sensors you choose. Add engine RPM, fuel trims, coolant temperature, control module voltage and intake air temperature to the recorded sensors for a full check next time.
@@ -152,16 +156,21 @@ Any car your OBD2 app can read: petrol cars sold in the US since 1996 and in the
 DriveTrace shows fuel consumption as kilometres per litre and converts L/100 km and US MPG sensors to it, so trips from different apps compare directly.
 
 **Does it work offline?**
-Yes. Once you have the folder, it opens without an internet connection. Only the font falls back to your system's font.
+The online version needs a connection to load. For offline use, download the repository and open `viewer/index.html`: it works without an internet connection, and only the font falls back to your system's font.
 
 ## Project layout
 
 ```
-viewer/index.html       the whole app: parsers, charts, health checks and fault code decoder
+viewer/                 the site published to GitHub Pages
+  index.html            the whole app: parsers, charts, health checks and fault code decoder
+  manifest.webmanifest  name and icons for Add to Home screen
+  sitemap.xml           for search engines
 parse_brc.py            command-line .brc reader and CSV converter
 dev-server.mjs          local preview at http://localhost:5180/
 tests/csv-formats.mjs   CSV reader tests for every supported app's layout
 tools/screenshots.mjs   regenerates the README screenshots (headless Chrome)
+tools/icons.mjs         regenerates the app icons in viewer/
+.github/workflows/      deploys viewer/ to GitHub Pages on every push to main
 docs/                   screenshots, logo and architecture notes
 ```
 

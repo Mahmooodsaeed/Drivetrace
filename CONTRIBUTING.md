@@ -23,6 +23,8 @@ Then open <http://localhost:5180/> and choose **Try a Sample Trip**.
    ```
 5. Add a line to `CHANGELOG.md`.
 
+Every push to `main` that changes `viewer/` is published to <https://mahmooodsaeed.github.io/drivetrace/> by `.github/workflows/pages.yml`, after the CSV tests pass. If you change the logo, run `node tools/icons.mjs` to update the app icons.
+
 ## Code notes
 
 - Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.

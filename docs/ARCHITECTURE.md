@@ -112,6 +112,14 @@ Checks only run on sensors that are present, and most only count readings once t
 | `localStorage` `dt.mode` | Light or dark mode |
 | `localStorage` `csv.sel` | The names of the charted sensors |
 
+## Hosting
+
+`viewer/` is the whole site. `.github/workflows/pages.yml` runs the CSV tests, copies `viewer/` plus the social preview image (as `og.jpg`) and the logo, and deploys them to GitHub Pages at <https://mahmooodsaeed.github.io/drivetrace/>.
+
+- `index.html` carries the search and link-preview tags: description, canonical URL, Open Graph and Twitter card, and `WebApplication` structured data.
+- `manifest.webmanifest` and the icons (`tools/icons.mjs` renders them) give DriveTrace its name and icon when added to a phone's home screen.
+- `sitemap.xml` lists the page for search engines.
+
 ## Export
 
 **Charted Sensors** and **All Sensors** write a CSV with one row per second of the current view: `time_s`, `clock`, then a column per sensor named `Name (unit)`. Each cell holds the latest reading at or before that second. **Copy as CSV** puts the same text on the clipboard. DriveTrace can open its own export.
