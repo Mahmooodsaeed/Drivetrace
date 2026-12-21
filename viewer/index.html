@@ -177,7 +177,17 @@ tbody tr.on{background:var(--rowsel)}
 .exp>span{flex:1 1 260px;color:var(--dim);font-size:.875rem}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.875rem;opacity:0;pointer-events:none;transition:opacity 200ms var(--ease),transform 200ms var(--ease);max-width:calc(100% - 32px);box-shadow:0 6px 20px #0003}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-footer{color:var(--dim);font-size:.8125rem;margin:48px auto 0;max-width:90ch;text-align:center;text-wrap:balance}
+footer{margin:56px 0 0;padding:28px 0 4px;border-top:1px solid var(--line);color:var(--dim);font-size:.8125rem;text-align:center}
+footer p{margin:0 auto;max-width:72ch;line-height:1.6;text-wrap:balance}
+footer a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.flinks{margin-top:10px;line-height:2;text-wrap:balance}
+.coffee{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 14px;margin-top:22px;font-size:.875rem}
+.coffee a{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px 0 14px;border-radius:999px;background:var(--acc);color:#141517;font-weight:600;text-decoration:none;transition:transform 140ms var(--ease),background-color 140ms var(--ease)}
+.coffee a:active{transform:scale(.97)}.coffee span{text-wrap:balance}
+.made{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px;margin-top:18px;color:var(--ink);font-weight:600;font-size:.875rem}
+.made a{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-weight:500;text-decoration:none;transition:border-color 140ms var(--ease)}
+footer svg{flex:none}
+@media(hover:hover) and (pointer:fine){footer p a:hover,.flinks a:hover{text-decoration-color:currentColor}.coffee a:hover{background:#ff6a26}.made a:hover{border-color:var(--dim)}}
 .probe{display:none}
 #cInk{color:var(--ink)}#cDim{color:var(--dim)}#cGrid{color:var(--grid)}#cAcc{color:var(--acc)}#cSel{color:var(--sel)}#cPanel{color:var(--panel)}#cData{color:var(--data)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -226,7 +236,7 @@ table{font-size:.8125rem}.stack thead{display:none}
 <section id="empty">
   <div>
     <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-    <h2>Open a Trip Recording</h2>
+    <h2>Visualize Your Car Data</h2>
     <p>Drop a <b>.brc</b> recording or <b>.csv</b> export from Car Scanner ELM OBD2, or a <b>.csv</b> log from Torque Pro, OBDLink or OBD Fusion here. You'll get every sensor as a chart, a health check, trip figures and a fault code decoder. The file is read on this device and never uploaded.</p>
     <div class="row"><button id="openBtn2" class="pri" type="button"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Choose a File</button><button id="sampleBtn" type="button">Try a Sample Trip</button></div>
     <div id="reopen" hidden><button id="reopenBtn" type="button"></button></div>
@@ -288,7 +298,17 @@ table{font-size:.8125rem}.stack thead{display:none}
     <button id="cpSel" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy as CSV</button>
   </div>
 </section>
-<footer>DriveTrace reads recordings from Car Scanner ELM OBD2 (carscanner.info) and CSV logs from Torque Pro, OBDLink, OBD Fusion and similar apps. Not affiliated with any of these apps' developers. Fault code descriptions are the standard generic meanings; maker-specific codes need the app's own description.</footer>
+<footer>
+  <p>DriveTrace is free and open source (MIT licence). It reads recordings from Car Scanner ELM OBD2 and CSV logs from Torque Pro, OBDLink, OBD Fusion and similar apps, and isn't affiliated with any of them. Fault code descriptions are the standard generic meanings; maker-specific codes need your app's own description.</p>
+  <nav class="flinks" aria-label="Project links"><a href="https://github.com/Mahmooodsaeed/drivetrace" target="_blank" rel="noopener noreferrer">Source on GitHub</a> · <a href="https://github.com/Mahmooodsaeed/drivetrace/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">How it works</a> · <a href="https://github.com/Mahmooodsaeed/drivetrace/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="https://github.com/Mahmooodsaeed/drivetrace/issues/new/choose" target="_blank" rel="noopener noreferrer">Report a problem</a></nav>
+  <div class="coffee">
+    <span>Found DriveTrace useful? A one-time tip keeps it free and updated.</span>
+    <a href="https://www.patreon.com/Moodisaeed/posts/buy-me-coffee-177606544" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3.5v2M12 3.5v2"/></svg>Buy Me a Coffee</a>
+  </div>
+  <div class="made">Made by Mahmood Saeed
+    <a href="https://www.linkedin.com/in/mahmood-i-saeed" target="_blank" rel="noopener noreferrer" aria-label="Mahmood Saeed on LinkedIn"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#0A66C2"/><path fill="#fff" d="M7.1 9.5h2.6v8.3H7.1zm1.3-4.1a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm2.9 4.1h2.5v1.1h.04c.35-.66 1.2-1.36 2.47-1.36 2.64 0 3.13 1.74 3.13 4v4.55h-2.6v-4.03c0-.96-.02-2.2-1.34-2.2-1.34 0-1.55 1.05-1.55 2.13v4.1h-2.6z"/></svg>LinkedIn</a>
+  </div>
+</footer>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 <span class="probe" id="cInk"></span><span class="probe" id="cDim"></span><span class="probe" id="cGrid"></span><span class="probe" id="cAcc"></span><span class="probe" id="cSel"></span><span class="probe" id="cPanel"></span><span class="probe" id="cData"></span>

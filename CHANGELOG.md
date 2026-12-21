@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 (2026-12-21)
+
+- **Opening screen:** the heading is now "Visualize Your Car Data".
+- **Footer:** what DriveTrace is and isn't affiliated with, links to the source, how it works, privacy and problem reports, a Buy Me a Coffee button and the author's LinkedIn.
+
 ## 1.0.2 (2026-12-21)
 
 - **Phones: All Sensors cards.** Each sensor is now a compact card with proper inner spacing: its name, then the unit and reading count, then Min, Average and Max side by side, lined up under the name. Before, the labels sat against the card's edge and each sensor took six rows.

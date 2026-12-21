@@ -1,6 +1,6 @@
 {
   "name": "drivetrace",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "A free OBD2 log viewer that runs in your browser: open Car Scanner .brc recordings or Torque Pro, OBDLink and OBD Fusion CSV logs and get charts, an engine health check, trip figures in km/L and a fault code decoder. No build step, no upload.",
   "keywords": [
