@@ -78,10 +78,11 @@ try {
   await scene({ name: 'mobile-sensors-picker', ...phone, run: `document.getElementById('picker').open = true; $to('charts-h'); scrollBy(0, 150);` });
   await scene({ name: 'mobile-fault-codes', ...phone, run: `${codes} $to('faults');` });
 
-  // Link preview image: the light opening screen, 2:1. The site serves it as og.jpg (tools/build-site.mjs), and it can be
-  // uploaded as the repo's social preview (Settings > General > Social preview), which must stay under 1 MB.
+  // Link preview image: the light opening screen at 2400x1260, LinkedIn's 1.91:1 shape. A 1040 px wide window at about 2.3x makes
+  // the content fill the frame, so it stays sharp after LinkedIn shrinks it. The site serves it as og-image.jpg
+  // (tools/build-site.mjs); it can also be uploaded as the repo's social preview, which must stay under 1 MB.
   // The footer is hidden and the opening card stretched to the bottom edge, as it looks on a taller screen.
-  await scene({ name: 'social-preview', width: 1280, height: 640, scale: 2, mode: 'light', sample: false, format: 'jpeg', run: `
+  await scene({ name: 'social-preview', width: 1040, height: 546, scale: 2400 / 1040, mode: 'light', sample: false, format: 'jpeg', run: `
     document.querySelector('footer').style.display = 'none';
     const card = document.getElementById('empty'); card.style.minHeight = (innerHeight - card.getBoundingClientRect().top - 24) + 'px';` });
 } finally {

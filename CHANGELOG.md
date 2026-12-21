@@ -2,7 +2,7 @@
 
 ## 1.0.3 (2026-12-21)
 
-- **Link previews:** the image shown when the site is shared is now the light opening screen.
+- **Link previews:** the image shown when the site is shared is now the light opening screen, at 2400 × 1260 (LinkedIn's shape) with the content filling the frame, served as `og-image.jpg`.
 - **Opening screen:** the heading is now "Visualize Your Car Data".
 - **Footer:** what DriveTrace is and isn't affiliated with, links to the source, how it works, privacy and problem reports, a Buy Me a Coffee button and the author's LinkedIn.
 
