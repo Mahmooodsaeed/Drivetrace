@@ -1,6 +1,6 @@
 # DriveTrace – OBD2 Log Viewer
 
-A single-page viewer for trip recordings from the **Car Scanner ELM OBD2** app. Open a `.brc` recording or the app's `.csv` export and get:
+A single-page viewer for OBD2 trip recordings. Open a `.brc` recording or `.csv` export from the **Car Scanner ELM OBD2** app, or a `.csv` log from **Torque Pro**, **OBDLink**, **OBD Fusion** or a similar app, and get:
 
 - **Trip figures:** duration, distance, fuel used, average consumption (km/L), top speed and peak coolant temperature.
 - **Health check:** automatic checks for overheating, air-fuel mixture, fuel trims, idle speed, charging voltage, intake air temperature, check engine light signals and recording gaps.
@@ -10,11 +10,27 @@ A single-page viewer for trip recordings from the **Car Scanner ELM OBD2** app. 
 
 Files are read in the browser and never uploaded. Light and dark mode, and works on phones.
 
-Not affiliated with the Car Scanner app or its developer.
+Not affiliated with Car Scanner, Torque Pro, OBDLink, OBD Fusion or their developers.
+
+## Supported files
+
+| Source | File | Notes |
+| --- | --- | --- |
+| Car Scanner ELM OBD2 | `.brc` recording | Full detail, including the car profile, adapter and start time |
+| Car Scanner ELM OBD2 | `.csv` export | Wide (a `time` column and one column per sensor) or long (`SECONDS;PID;VALUE;UNITS`) |
+| Torque Pro | `trackLog-….csv` | Reads the `Device Time` stamps; `-` cells count as no reading |
+| OBDLink, OBD Fusion | CSV log | Time in seconds or as a full date and time. Convert a binary data log to CSV in the app first (Share) |
+| Other apps | CSV | One column per sensor with a time column in seconds, `HH:MM:SS` or a date and time. Comma, semicolon or tab separated |
+
+Time stamps can be ISO (`2026-11-29 17:05:40`), `29-Nov-2026 17:05:40.123`, `11/29/2026 5:05:40 PM` or `29.11.2026 17:05:40` (day or month first is worked out from the file), or Unix epoch numbers.
+
+US units are converted to metric so the trip figures and health checks read them: mph and m/s to km/h, °F to °C, miles to km, feet to m, psi and inHg to kPa, gallons to litres, MPG (US) to km/L, lb/min to g/s and lb-ft to N·m. L/100 km is shown as km/L.
+
+The Torque Pro, OBDLink and OBD Fusion layouts were built from their documentation and tested with sample files, not real exports, since none of these apps publishes its exact column names.
 
 ## Use it
 
-Open `viewer/index.html` in a browser, then drop a `.brc` or `.csv` file on the page or choose **Open File**. No install or build step is needed.
+Open `viewer/index.html` in a browser, then drop a recording or CSV log on the page or choose **Open File**. No install or build step is needed.
 
 ## Python scripts
 

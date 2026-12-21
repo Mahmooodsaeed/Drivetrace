@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>DriveTrace – OBD2 Log Viewer</title>
-<meta name="claude:search" content="DriveTrace is a viewer for OBD2 car diagnostic recordings from the Car Scanner ELM OBD2 app. Open a .brc recording or a CSV export and see every sensor as zoomable green trace charts, automatic health checks, trip figures in km/L and a fault code decoder. It looks like a precision instrument with an orange pointer, in light or dark mode. Also called an OBD log analyzer or car data logger viewer.">
+<meta name="claude:search" content="DriveTrace is a viewer for OBD2 car diagnostic recordings from the Car Scanner ELM OBD2 app and CSV logs from Torque Pro, OBDLink and OBD Fusion. Open a .brc recording or a CSV log and see every sensor as zoomable green trace charts, automatic health checks, trip figures in km/L and a fault code decoder. It looks like a precision instrument with an orange pointer, in light or dark mode. Also called an OBD log analyzer or car data logger viewer.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eaec">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141517">
@@ -168,8 +168,8 @@ table{font-size:.8125rem}.stack thead{display:none}.stack tr{display:grid;paddin
 <section id="empty">
   <div>
     <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-    <h2>Open a Car Scanner Recording</h2>
-    <p>Drop a <b>.brc</b> recording or a <b>.csv</b> export from the Car Scanner ELM OBD2 app here. You'll get every sensor as a chart, a health check, trip figures and a fault code decoder. The file is read on this device and never uploaded.</p>
+    <h2>Open a Trip Recording</h2>
+    <p>Drop a <b>.brc</b> recording or <b>.csv</b> export from Car Scanner ELM OBD2, or a <b>.csv</b> log from Torque Pro, OBDLink or OBD Fusion here. You'll get every sensor as a chart, a health check, trip figures and a fault code decoder. The file is read on this device and never uploaded.</p>
     <div class="row"><button id="openBtn2" class="pri" type="button"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Choose a File</button><button id="sampleBtn" type="button">Try a Sample Trip</button></div>
     <div id="reopen" hidden><button id="reopenBtn" type="button"></button></div>
     <p id="err" role="alert" hidden></p>
@@ -230,7 +230,7 @@ table{font-size:.8125rem}.stack thead{display:none}.stack tr{display:grid;paddin
     <button id="cpSel" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy as CSV</button>
   </div>
 </section>
-<footer>DriveTrace works with recordings from the Car Scanner ELM OBD2 app (carscanner.info). Not affiliated with the app's developer. Fault code descriptions are the standard generic meanings; maker-specific codes need the app's own description.</footer>
+<footer>DriveTrace reads recordings from Car Scanner ELM OBD2 (carscanner.info) and CSV logs from Torque Pro, OBDLink, OBD Fusion and similar apps. Not affiliated with any of these apps' developers. Fault code descriptions are the standard generic meanings; maker-specific codes need the app's own description.</footer>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 <span class="probe" id="cInk"></span><span class="probe" id="cDim"></span><span class="probe" id="cGrid"></span><span class="probe" id="cAcc"></span><span class="probe" id="cSel"></span><span class="probe" id="cPanel"></span><span class="probe" id="cData"></span>
@@ -262,7 +262,15 @@ function guessUnit(n){n=n.toLowerCase();
   if(/rpm|engine speed/.test(n))return 'rpm';if(/temp/.test(n))return '°C';if(/voltage/.test(n))return 'V';
   if(/fuel trim|load|throttle|pedal|egr|purge/.test(n))return '%';if(/pressure/.test(n))return 'kPa';
   if(/timing advance/.test(n))return '°';if(/speed/.test(n))return 'km/h';return ''}
-const normUnit=u=>{u=(u||'').trim();return /^\d*$/.test(u)?'':u.replace('℃','°C').replace('℉','°F')};
+const UNAME={l:'L',kpl:'km/L','km/l':'km/L','l/hr':'L/h','l/h':'L/h',kph:'km/h','km/hr':'km/h','meters/second':'m/s','metres/second':'m/s',
+  volts:'V',v:'V',deg:'°',degrees:'°',sec:'s',seconds:'s',mile:'mi',miles:'mi',gallons:'gal',feet:'ft','°c':'°C','°f':'°F','deg c':'°C','deg f':'°F',
+  rpm:'rpm',':1':'',ratio:''};
+const normUnit=u=>{u=(u||'').trim().replace('℃','°C').replace('℉','°F').replace(/^[\uFFFD?]([CF])$/,'°$1');const k=u.toLowerCase();return /^\d*$/.test(u)?'':k in UNAME?UNAME[k]:u};
+/* US and other units to metric, which the trip figures and health checks read. [unit pattern, new unit, convert] */
+const CONV=[[/^mph$/i,'km/h',x=>x*1.609344],[/^m\/s$/i,'km/h',x=>x*3.6],[/^°F$/i,'°C',x=>(x-32)/1.8],[/^mi$/i,'km',x=>x*1.609344],
+  [/^ft$/i,'m',x=>x*0.3048],[/^psi$/i,'kPa',x=>x*6.894757],[/^inhg$/i,'kPa',x=>x*3.386389],[/^gal$/i,'L',x=>x*3.785412],
+  [/^(gal\/h|gph)$/i,'L/h',x=>x*3.785412],[/^mpg$/i,'km/L',x=>x*0.4251437],[/^lbs?\/min$/i,'g/s',x=>x*7.559873],
+  [/^(lb-?ft|ft-?lbs?)$/i,'N·m',x=>x*1.355818],[/^l\/100 ?km$/i,'km/L',x=>x>0?100/x:NaN]];
 
 /* ---------- .brc parser (Car Scanner "CARSCANNERRECORD") ---------- */
 function parseBrc(buf){
@@ -280,41 +288,88 @@ function parseBrc(buf){
     else{p++;skipped++}}
   return {meta,skipped,sensors:[...map.values()].map(s=>({...s,unit:UNIT[s.code]??guessUnit(s.name)}))}}
 
-/* ---------- CSV parser (Car Scanner export: wide with clock times, or long) ---------- */
+/* ---------- time cells ----------
+   Seconds from the start, HH:MM:SS clock times, date-and-time stamps (Torque Pro "29-Nov-2026 17:05:40.123",
+   OBDLink / OBD Fusion, ISO) or Unix epoch numbers. Stamps become local wall-clock seconds on the UTC scale,
+   the same convention as the .brc start time, so clock() shows the time the driver saw. */
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const wallS=ms=>(ms-new Date(ms).getTimezoneOffset()*6e4)/1000;
+function timeReader(cell,n,num,scale){
+  const HM='(\\d{1,2}):(\\d{2})(?::(\\d{2}(?:[.,]\\d+)?))?\\s*([ap]\\.?m\\.?)?';
+  const ISO=new RegExp(`^(\\d{4})-(\\d{1,2})-(\\d{1,2})[ T]+${HM}\\s*(z|[+-]\\d{2}:?\\d{2})?$`,'i'),
+    DMON=new RegExp(`^(\\d{1,2})[- ]([a-z]{3})[a-z]*\\.?[- ](\\d{4})[ ,]+${HM}$`,'i'),
+    NUM=new RegExp(`^(\\d{1,2})([/.-])(\\d{1,2})\\2(\\d{2,4})[ ,]+${HM}$`,'i'),
+    WORDY=new RegExp(`^[a-z]{3},? ([a-z]{3}) (\\d{1,2}),? ${HM}(?: \\S+)? (\\d{4})$`,'i'),
+    CLK=/^(\d+):(\d{2}):(\d{2}(?:[.,]\d+)?)\s*([ap]\.?m\.?)?$/i,MS=/^(\d+):(\d{2}(?:[.,]\d+)?)$/;
+  // 05/06/2026: day or month first? Settled once per file by the first part above 12; slashes default to month first.
+  let dmy=null;for(let i=1;i<n&&i<20000;i++){const m=/^(\d{1,2})([/.-])(\d{1,2})\2\d{2,4}\b/.exec(cell(i)||'');if(!m)break;
+    if(dmy==null)dmy=m[2]!=='/';if(+m[1]>12){dmy=true;break}if(+m[3]>12){dmy=false;break}}
+  const hms=(h,mi,s,ap)=>{h=+h;if(ap){const pm=/^p/i.test(ap);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}return h*3600+ +mi*60+(s?+s.replace(',','.'):0)};
+  const stamp=(y,mo,d,h,mi,s,ap)=>Date.UTC(+y<100?2000+ +y:+y,mo,+d)/1000+hms(h,mi,s,ap);
+  const mon=s=>MON[s.toLowerCase()];
+  return x=>{if(!x)return null;let m;
+    if((m=CLK.exec(x)))return [hms(m[1],m[2],m[3],m[4]),'clock'];
+    if((m=MS.exec(x)))return [+m[1]*60+ +m[2].replace(',','.'),'rel'];
+    if((m=ISO.exec(x))){let s=stamp(m[1],m[2]-1,m[3],m[4],m[5],m[6],m[7]);const z=m[8];
+      if(z){const off=/z/i.test(z)?0:(z[0]==='-'?-1:1)*(+z.slice(1,3)*60+ +z.slice(-2));s=wallS((s-off*60)*1000)}return [s,'abs']}
+    if((m=DMON.exec(x))&&mon(m[2])!=null)return [stamp(m[3],mon(m[2]),m[1],m[4],m[5],m[6],m[7]),'abs'];
+    if((m=NUM.exec(x))){const a=+m[1],b=+m[3];return [stamp(m[4],(dmy?b:a)-1,dmy?a:b,m[5],m[6],m[7],m[8]),'abs']}
+    if((m=WORDY.exec(x))&&mon(m[1])!=null)return [stamp(m[7],mon(m[1]),m[2],m[3],m[4],m[5],m[6]),'abs'];
+    const v=num(x);if(!fin(v))return null;
+    if(v>1e11)return [wallS(v),'abs'];if(v>1e9)return [wallS(v*1000),'abs'];return [v*scale,'rel']}}
+
+/* ---------- CSV parser ----------
+   Car Scanner (wide with clock times, or long SECONDS;PID;VALUE;UNITS), Torque Pro trackLog files,
+   OBDLink / OBD Fusion logs, DriveTrace's own export and other one-column-per-sensor CSVs. */
+const NOT_UNIT=/^(obd|gps|ecu|ecm|pcm|tcm|maf|map|trip|total|avg|max|min|today|week|month|instant)$/i;
+const UNIT_WORD=/^(volts?|amps?|litres?|liters?|gallons?|miles?|meters?|metres?|kilomet(er|re)s?|seconds?|minutes?|hours?|degrees?|percent|ratio|lambda)$/i;
+const isUnit=u=>{u=u.trim();return !NOT_UNIT.test(u)&&(!u||/^\d+$/.test(u)||/[/%°²³:µ℃℉\uFFFD?]/.test(u)||u.length<=5||UNIT_WORD.test(u))};
 function parseCsv(text){
   const lines=text.split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)throw new Error('the file has no data rows');
-  const d=(lines[0].split(';').length>=lines[0].split(',').length)?';':',';
+  const cnt=c=>lines[0].split(c).length,d=[';','\t'].reduce((a,c)=>cnt(c)>cnt(a)?c:a,',');
   const split=l=>{const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===d){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
-  const num=x=>{if(x==null||x==='')return NaN;if(d===';')x=x.replace(',','.');return Number(x)};
-  const tnum=x=>{if(/^\d+:\d+(:\d+(\.\d+)?)?$/.test(x)){const a=x.split(':').map(Number);return a.length===3?a[0]*3600+a[1]*60+a[2]:a[0]*60+a[1]}return num(x)};
-  const raw=split(lines[0]),h=raw.map(x=>x.toLowerCase());
-  const ti=h.findIndex(x=>/^(seconds|time|time_s|time \(s\)|sec|t)$/.test(x));
-  let ni=h.findIndex(x=>/^(name|sensor|parameter)$/.test(x));if(ni<0)ni=h.findIndex(x=>x==='pid');
-  const vi=h.findIndex(x=>x==='value'),ui=h.findIndex(x=>/^units?$/.test(x));
-  const map=new Map();let clockT=false;
-  if(ti>=0&&ni>=0&&vi>=0){
+  const num=x=>{if(x==null||x==='')return NaN;if(d!==',')x=x.replace(',','.');return Number(x)};
+  const raw=split(lines[0]),h=raw.map(x=>x.toLowerCase()),pick=re=>h.findIndex(x=>re.test(x));
+  const ti=pick(/^(seconds|time|time_s|time \(s\)|sec|t)$/);
+  let ni=pick(/^(name|sensor|parameter)$/);if(ni<0)ni=h.indexOf('pid');
+  const vi=h.indexOf('value'),ui=pick(/^units?$/),long=ti>=0&&ni>=0&&vi>=0;
+  // time column: Torque writes "Device Time" (phone clock) and "GPS Time"; prefer the phone clock
+  let tc=ti;if(tc<0)tc=pick(/^device ?time$/);if(tc<0)tc=pick(/^(time|timestamp|date ?time|date and time|date\/time)( ?\(.*\))?$/);if(tc<0)tc=pick(/^gps ?time$/);if(tc<0)tc=0;
+  const scale=/\((ms|millisec\w*)\)/.test(h[tc])?1e-3:/\(min\w*\)/.test(h[tc])?60:1;
+  const tr=timeReader(i=>split(lines[i])[tc],lines.length,num,scale);
+  let off=0,prev=-Infinity,abs0=null,clockT=false;
+  const tm=x=>{const p=tr(x);if(!p)return NaN;const[t,k]=p;if(k==='abs'){if(abs0==null)abs0=t;return t-abs0}
+    if(k==='clock')clockT=true;if(t<prev-43200)off+=86400;prev=t;return t+off};
+  const app=pick(/^device ?time$/)>=0&&pick(/^gps ?time$/)>=0?'Torque Pro':h[0]==='time'&&/^\d+:\d\d:\d\d/.test(split(lines[1])[0])?'Car Scanner':null;
+  const map=new Map();
+  if(long){
     for(let i=1;i<lines.length;i++){const r=split(lines[i]);const n=r[ni];if(!n)continue;
       let s=map.get(n);if(!s){s={id:map.size,name:n,unit:ui>=0&&r[ui]?normUnit(r[ui]):guessUnit(n),t:[],v:[]};map.set(n,s)}
-      const t=tnum(r[ti]);if(fin(t)){s.t.push(t);s.v.push(num(r[vi]))}}}
-  else{const tc=ti>=0?ti:0;
-    const cols=raw.map((n,i)=>{if(i===tc||!n||/^clock$/i.test(n))return null;const m=n.match(/^(.*?)\s*[\[(]([^\])]*)[\])]\s*$/),nm=(m?m[1]:n).trim();
-      const s={id:i,name:nm,unit:m?normUnit(m[2]):guessUnit(nm),t:[],v:[],pt:null,pv:0};map.set(i,s);return s});
-    let off=0,prev=-Infinity;
-    for(let i=1;i<lines.length;i++){const r=split(lines[i]);let t=tnum(r[tc]);if(!fin(t))continue;if(r[tc].includes(':'))clockT=true;
-      if(t<prev-43200)off+=86400;prev=t;t+=off;
+      const t=tm(r[ti]);if(fin(t)){s.t.push(t);s.v.push(num(r[vi]))}}}
+  else{
+    const SKIP=/^(clock|date|timestamp|gps ?time|device ?time)$/;
+    // "Engine RPM(rpm)" and "Speed (OBD)(km/h)": the last bracket is the unit, unless it is a qualifier like "(calibrated)"
+    const cols=raw.map((n,i)=>{if(i===tc||!n||SKIP.test(h[i]))return null;const m=n.match(/^(.*?)\s*[\[(]([^\])]*)[\])]\s*$/);
+      const s={id:i,name:n.trim(),unit:'',t:[],v:[],pt:null,pv:0,u:''};
+      if(m&&m[1].trim()&&isUnit(m[2])){s.name=m[1].trim();s.u=m[2];s.unit=normUnit(m[2])}else s.unit=guessUnit(s.name);return s});
+    // Torque's "G(x)", "G(y)", "G(z)" would all become "G": keep the full header when names collide
+    const seen={},used=new Set();for(const s of cols)if(s)seen[s.name]=(seen[s.name]||0)+1;
+    cols.forEach((s,i)=>{if(!s)return;if(seen[s.name]>1){s.name=raw[i].trim();if(/^[a-z]$/i.test(s.u))s.unit=''}
+      let nm=s.name,k=2;while(used.has(nm))nm=`${s.name} ${k++}`;s.name=nm;used.add(nm);map.set(i,s)});
+    for(let i=1;i<lines.length;i++){const r=split(lines[i]);const t=tm(r[tc]);if(!fin(t))continue;
       for(let j=0;j<cols.length;j++){const s=cols[j],x=r[j];if(!s||x===undefined||x==='')continue;const v=num(x);if(Number.isNaN(v))continue;
         if(s.v.length&&v===s.v[s.v.length-1]){if(t-s.t[s.t.length-1]>=10){s.t.push(t);s.v.push(v);s.pt=null}else{s.pt=t;s.pv=v}}
         else{if(s.pt!=null){s.t.push(s.pt);s.v.push(s.pv);s.pt=null}s.t.push(t);s.v.push(v)}}}
     for(const s of cols)if(s&&s.pt!=null){s.t.push(s.pt);s.v.push(s.pv)}}
   if(!map.size)throw new Error('no sensor columns were found');
-  return {meta:{},clockT,skipped:0,sensors:[...map.values()]}}
+  return {meta:abs0!=null?{startMs:abs0*1000}:{},clockT,app,skipped:0,sensors:[...map.values()]}}
 
 /* ---------- finishing + stats ---------- */
 function finish(d){
   d.sensors=d.sensors.filter(s=>s.t.length).map(s=>{
     let t=Float64Array.from(s.t),v=Float64Array.from(s.v);
     for(let i=1;i<t.length;i++)if(t[i]<t[i-1]){const o=[...t.keys()].sort((a,b)=>t[a]-t[b]);t=Float64Array.from(o,k=>s.t[k]);v=Float64Array.from(o,k=>s.v[k]);break}
-    let unit=s.unit||'';if(/^l\/100 ?km$/i.test(unit)){v=v.map(x=>x>0&&fin(x)?100/x:NaN);unit='km/L'}
+    let unit=s.unit||'';const cv=CONV.find(c=>c[0].test(unit));if(cv){v=v.map(x=>fin(x)?cv[2](x):NaN);unit=cv[1]}
     const f=v.filter(fin),srt=Float64Array.from(f).sort(),n=srt.length;
     const q=k=>srt[Math.min(n-1,Math.max(0,Math.round(k*(n-1))))];
     const st={n:t.length,min:srt[0],max:srt[n-1],mean:f.reduce((a,x)=>a+x,0)/(n||1),median:q(.5)};
@@ -331,16 +386,16 @@ const idx=(t,a)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<=
 const at=(s,t)=>{const i=idx(t,s.t);return i<0?NaN:s.v[i]};
 const find=(re,not)=>D.sensors.find(s=>re.test(s.name)&&!(not&&not.test(s.name)));
 const firstF=s=>{for(const v of s.v)if(fin(v))return v;return NaN},lastF=s=>{for(let i=s.v.length-1;i>=0;i--)if(fin(s.v[i]))return s.v[i];return NaN};
-const SPD=()=>find(/vehicle speed|^speed$/i,/average|gps|max/i),RPM=()=>find(/engine rpm|^rpm$|engine speed/i),CT=()=>find(/coolant temp/i);
+const SPD=()=>find(/vehicle speed|^speed$|^speed \(obd\)$/i,/average|gps|max/i),RPM=()=>find(/engine rpm|^rpm$|engine speed/i),CT=()=>find(/coolant temp/i);
 
 /* ---------- trip figures ---------- */
 function readouts(){
   const r=[['Duration',fmtDur(D.t1-D.t0),'']];
-  const dist=find(/^distance travelled$/i)||find(/^distance/i,/total|today|week|month|mil|since|clear/i),spd=SPD();
+  const dist=find(/^distance travelled$/i)||find(/^trip distance$/i)||find(/^distance/i,/total|today|week|month|mil|since|clear/i),spd=SPD();
   let km=dist?lastF(dist)-firstF(dist):NaN;
   if(!(km>0)&&spd){km=0;for(let i=1;i<spd.t.length;i++){const dt=spd.t[i]-spd.t[i-1];if(dt<5&&fin(spd.v[i-1]))km+=spd.v[i-1]*dt/3600}}
   if(km>0)r.push(['Distance',km.toFixed(km<10?1:0),'km']);
-  const fuel=find(/^fuel used$/i),L=fuel?lastF(fuel)-firstF(fuel):NaN;
+  const fuel=find(/^fuel used( \(trip\))?$/i),L=fuel?lastF(fuel)-firstF(fuel):NaN;
   if(L>0){r.push(['Fuel used (estimated)',L.toFixed(1),'L']);if(km>1)r.push(['Average consumption',(km/L).toFixed(1),'km/L'])}
   if(spd)r.push(['Top speed',fmtV(spd.max),spd.unit]);
   const rpm=RPM();if(rpm)r.push(['Highest RPM',fmtV(rpm.max),'rpm']);
@@ -376,7 +431,7 @@ function checks(){
       else if(m<550)add('warn','Idle speed: low',`Warm idle averaged ${fmtV(m)} rpm; around 650–850 is typical.`);
       else if(sd>80)add('warn','Idle speed: unsteady',`Warm idle averaged ${fmtV(m)} rpm but swung by ±${fmtV(sd)} rpm. A rough idle can come from misfires, vacuum leaks or a dirty throttle body.`);
       else add('ok','Idle speed',`Warm idle averaged ${fmtV(m)} rpm and held steady (±${fmtV(sd)}).`)}}
-  const volt=find(/module voltage|battery|ecu voltage|system voltage/i);
+  const volt=find(/module voltage|voltage \(control module\)|battery|ecu voltage|system voltage/i)||find(/adapter voltage|voltage \(obd adapter\)/i);
   if(volt){let n=0,sum=0;for(let i=0;i<volt.v.length;i++){const v=volt.v[i];if(fin(v)&&(!rpm||at(rpm,volt.t[i])>500)){n++;sum+=v}}
     if(n>5){const m=sum/n;if(m<13)add('warn','Charging voltage: low',`Averaged ${m.toFixed(2)} V with the engine running; 13.5–14.8 V is normal. Check the battery and alternator.`);
       else if(m>15)add('warn','Charging voltage: high',`Averaged ${m.toFixed(2)} V; above 15 V can damage the battery.`);
@@ -391,7 +446,7 @@ function checks(){
   if(gap>30)add('info','Recording gap',`No readings for ${fmtDur(gap)} from ${clock(gt)}; the adapter may have lost connection.`);
   if(D.skipped>64)add('info','Unrecognised data',`${D.skipped.toLocaleString('en-US')} bytes of the file weren't recognised and were skipped.`);
   const miss=[['engine RPM',rpm],['fuel trims',D.sensors.some(s=>/fuel trim/i.test(s.name))],['coolant temperature',ct],['control module voltage',volt],['intake air temperature',iat]].filter(x=>!x[1]).map(x=>x[0]);
-  if(miss.length)add('info','Not in this recording',`No ${miss.join(', ')}. Add ${miss.length>1?'them':'it'} to the recorded sensors in Car Scanner to check ${miss.length>1?'them':'it'} too.`);
+  if(miss.length)add('info','Not in this recording',`No ${miss.join(', ')}. Add ${miss.length>1?'them':'it'} to the recorded sensors in ${D.app||'your OBD2 app'} to check ${miss.length>1?'them':'it'} too.`);
   const order={bad:0,warn:1,ok:2,info:3};out.sort((a,b)=>order[a.lv]-order[b.lv]);
   const n=out.filter(x=>x.lv==='bad'||x.lv==='warn').length;
   $('health').textContent=tc(n?`Health check: ${n} thing${n>1?'s':''} to look at`:'Health check: no problems found');
@@ -421,7 +476,7 @@ const AREA={0:'Fuel, air and emission controls',1:'Fuel and air metering',2:'Fue
 function decode(){
   const codes=[...new Set(($('dtcInput').value.toUpperCase().match(/\b[PCBU][0-3][0-9A-F]{3}\b/g)||[]))];
   $('dtcOut').innerHTML=codes.map(c=>{const maker=c[1]==='1'||(c[1]==='3'&&c[0]!=='U')||(c[0]==='U'&&c[1]==='1');
-    const area=c[0]==='P'?AREA[c[2]]:'';const desc=DTC[c]?tc(DTC[c]):(maker?'Maker-specific code: use the description shown in Car Scanner.':'Generic code not in this list: look up the exact wording in the app.');
+    const area=c[0]==='P'?AREA[c[2]]:'';const desc=DTC[c]?tc(DTC[c]):(maker?'Maker-specific code: use the description your scan app shows.':'Generic code not in this list: look up the exact wording in the app.');
     return `<div class="dtc"><code>${esc(c)}</code><div>${esc(desc)}<small>${esc(SYS[c[0]])}${area?' · '+esc(tc(area)):''} · ${maker?'Maker-specific':'Generic (same meaning on every car)'}</small></div></div>`}).join('')||(($('dtcInput').value.trim())?'<p class="sub" style="margin:10px 0 0">No codes recognised. Codes look like P0171: a letter and four characters.</p>':'')}
 
 /* ---------- colours from CSS (resolves light-dark) ---------- */
@@ -544,14 +599,14 @@ function load(d){
   let saved=[];try{saved=JSON.parse(localStorage.getItem('csv.sel')||'[]')}catch(e){}
   const byName=new Map(D.sensors.map(s=>[s.name,s.id]));sel=saved.map(n=>byName.get(n)).filter(x=>x!=null);if(!sel.length)sel=keySel();
   const m=D.meta,start=m.startMs!=null?new Date(m.startMs):null;D.startMs=m.startMs;
-  const bits=[D.sample?'<b>Sample Trip</b> · made-up data to show the viewer':`<b>${esc(D.file)}</b>`];
+  const bits=[D.sample?'<b>Sample Trip</b> · made-up data to show the viewer':`<b>${esc(D.file)}</b>`];if(D.app&&!D.brc)bits.push(esc(D.app)+' log');
   if(m.car)bits.push(esc(m.car));if(start)bits.push(esc(start.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+', '+clock(D.t0)+'–'+clock(D.t1)));
   if(m.adapter)bits.push('Adapter: '+esc(m.adapter));
   bits.push(`${D.sensors.length} sensors · ${D.total.toLocaleString('en-US')} ${D.brc?'readings':'data points'}`);
   $('meta').innerHTML=bits.map(b=>`<span>${b}</span>`).join('');
   $('empty').hidden=true;$('err').hidden=true;$('app').hidden=false;
   $('picker').open=!matchMedia('(max-width:820px)').matches;
-  $('dtcNote').textContent=d.sample?'The sample trip has no fault codes.':'Car Scanner recordings hold sensor readings, not fault codes, so this file has none to show. Any check engine light signals it recorded are in the health check above.';
+  $('dtcNote').textContent=d.sample?'The sample trip has no fault codes.':`${D.app==='Car Scanner'?'Car Scanner recordings hold':'This log holds'} sensor readings, not fault codes, so this file has none to show. Any check engine light signals it recorded are in the health check above.`;
   readouts();checks();renderList();renderTable();renderCharts();decode();window.scrollTo({top:0})}
 function fail(msg){if(D){toast(msg,6000);return}$('err').textContent=msg;$('err').hidden=false;$('toast').classList.remove('on')}
 async function openFile(f){if(!f||busy)return;busy=true;document.body.setAttribute('aria-busy','true');
@@ -559,10 +614,10 @@ async function openFile(f){if(!f||busy)return;busy=true;document.body.setAttribu
   await new Promise(r=>setTimeout(r,40));
   try{const buf=await f.arrayBuffer(),h=new Uint8Array(buf,0,Math.min(17,buf.byteLength));
     const brc=String.fromCharCode(...h.subarray(1))==='CARSCANNERRECORD';
-    const d=brc?parseBrc(buf):parseCsv(new TextDecoder().decode(buf));d.file=f.name;d.brc=brc;
+    const d=brc?parseBrc(buf):parseCsv(new TextDecoder().decode(buf));d.file=f.name;d.brc=brc;if(brc)d.app='Car Scanner';
     const dm=f.name.match(/(\d{4})-(\d\d)-(\d\d)/);if(d.clockT&&dm)d.meta.startMs=Date.UTC(+dm[1],dm[2]-1,+dm[3]);
     load(d);toast(`Opened ${f.name}: ${D.sensors.length} sensors`);remember(f)}
-  catch(e){fail(`Couldn't open ${f.name}: ${e.message}. Choose a .brc recording or a .csv export from Car Scanner.`)}
+  catch(e){fail(`Couldn't open ${f.name}: ${e.message}. Choose a .brc recording from Car Scanner, or a .csv log from Car Scanner, Torque Pro, OBDLink or OBD Fusion.`)}
   finally{busy=false;document.body.removeAttribute('aria-busy');btns.forEach(b=>b.disabled=false)}}
 
 /* ---------- made-up sample ---------- */
