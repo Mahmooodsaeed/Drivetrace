@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>DriveTrace – OBD2 Log Viewer</title>
+<meta name="description" content="DriveTrace is a free OBD2 log viewer that runs in your browser. Open Car Scanner .brc recordings or Torque Pro, OBDLink and OBD Fusion CSV logs to chart every sensor, check engine health, see trip figures in km/L and decode fault codes. Files never leave your device.">
+<meta property="og:title" content="DriveTrace – OBD2 Log Viewer">
+<meta property="og:description" content="Open Car Scanner .brc recordings or Torque Pro, OBDLink and OBD Fusion CSV logs. Charts for every sensor, an engine health check, trip figures in km/L and a fault code decoder. Free, in your browser, nothing uploaded.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <meta name="claude:search" content="DriveTrace is a viewer for OBD2 car diagnostic recordings from the Car Scanner ELM OBD2 app and CSV logs from Torque Pro, OBDLink and OBD Fusion. Open a .brc recording or a CSV log and see every sensor as zoomable green trace charts, automatic health checks, trip figures in km/L and a fault code decoder. It looks like a precision instrument with an orange pointer, in light or dark mode. Also called an OBD log analyzer or car data logger viewer.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eaec">
@@ -70,6 +75,7 @@ h2{font-size:1.25rem;font-weight:600;margin:44px 0 6px;line-height:1.2}
 .readouts strong{font-size:1.75rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.2;white-space:nowrap}
 .readouts span{font-size:.875rem;color:var(--dim);margin-left:4px}
 .jump{display:flex;gap:4px 20px;overflow-x:auto;margin:20px 0 0;padding:10px 0;border-bottom:1px solid var(--line);font-size:.9375rem;scrollbar-width:none}
+@media(max-width:899px){.jump{padding-right:32px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}}
 .jump a{color:var(--dim);text-decoration:none;font-weight:500;white-space:nowrap;padding:6px 0}
 @media(min-width:900px){.jump{position:sticky;top:0;z-index:2;background:var(--bg)}}
 #findings{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -515,7 +521,7 @@ function drawChart(c){
   const X=t=>PAD.l+(t-view[0])/(view[1]-view[0])*pw,Y=v=>PAD.t+(1-(v-lo)/(hi-lo))*ph;c.X=X;c.Y=Y;c.w=w;c.h=h;
   g.font='500 11px Barlow,system-ui,sans-serif';g.textBaseline='middle';g.lineWidth=1;
   for(const v of nice(lo,hi,3)){const y=Math.round(Y(v))+.5;g.strokeStyle=C.grid;g.beginPath();g.moveTo(PAD.l,y);g.lineTo(w-PAD.r,y);g.stroke();g.fillStyle=C.dim;g.textAlign='right';g.fillText(String(+v.toFixed(4)),PAD.l-6,y)}
-  const tk=tTicks(pw);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=C.dim;for(const t of tk.o)g.fillText(clock(t,tk.sec),X(t),h-5);
+  const tk=tTicks(pw);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=C.dim;for(const t of tk.o){const l=clock(t,tk.sec),hw=g.measureText(l).width/2;g.fillText(l,Math.min(Math.max(X(t),PAD.l+hw),w-2-hw),h-5)}
   g.save();g.beginPath();g.rect(PAD.l,PAD.t-2,pw,ph+4);g.clip();plotSeries(g,s,X,Y,i0,i1,C.data);g.restore()}
 function drawOverlays(){
   for(const c of charts){if(!c.X)continue;const r=devicePixelRatio||1,g=c.ov.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,c.w,c.h);
@@ -631,6 +637,7 @@ function sample(){let a=7;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
   mk(6,'Oxygen sensor 1 Wide Range Equivalence ratio','AFR',x=>x>0&&V[x]<V[x-1]-1?18.1:14.7+(rnd()-.5)*.4);
   mk(7,'Throttle position','%',x=>15+Math.max(0,(V[x]-(V[x-1]||0))*6)+V[x]*.12+rnd());mk(8,'MAF air flow rate','g/s',x=>2.2+V[x]*.13+rnd());
   mk(9,'Control module voltage','V',()=>14.05+rnd()*.15);mk(10,'Intake air temperature','°C',x=>24+Math.min(8,x/150));
+  const F=[0];for(let x=1;x<=dur;x++)F.push(F[x-1]+(2.7+V[x]*.13)/14.7/740);mk(11,'Fuel used','L',x=>+F[x].toFixed(4));
   return {sample:true,brc:true,file:'sample',meta:{car:'Sample car',startMs:Date.UTC(2026,0,1,8,0,0)},skipped:0,sensors:S}}
 
 /* ---------- wiring ---------- */

@@ -1,0 +1,38 @@
+{
+  "name": "drivetrace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A free OBD2 log viewer that runs in your browser: open Car Scanner .brc recordings or Torque Pro, OBDLink and OBD Fusion CSV logs and get charts, an engine health check, trip figures in km/L and a fault code decoder. No build step, no upload.",
+  "keywords": [
+    "obd2",
+    "obd-ii",
+    "elm327",
+    "car-scanner",
+    "brc",
+    "torque-pro",
+    "obdlink",
+    "obd-fusion",
+    "car-diagnostics",
+    "dtc",
+    "log-viewer",
+    "data-logger",
+    "vanilla-js"
+  ],
+  "homepage": "https://github.com/Mahmooodsaeed/drivetrace#readme",
+  "bugs": "https://github.com/Mahmooodsaeed/drivetrace/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mahmooodsaeed/drivetrace.git"
+  },
+  "license": "MIT",
+  "author": "Mahmood Saeed",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "test": "node tests/csv-formats.mjs",
+    "screenshots": "node tools/screenshots.mjs"
+  }
+}

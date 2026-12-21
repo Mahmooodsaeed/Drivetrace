@@ -2,6 +2,12 @@
 *.brc
 *.csv
 trip-report.html
+# One-off report script for a personal trip (kept locally)
+make_report.py
+
+# Local tooling
+.claude/
+node_modules/
 
 # Python
 __pycache__/

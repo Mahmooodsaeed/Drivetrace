@@ -1,0 +1,37 @@
+# DriveTrace
+
+> DriveTrace is a free, open-source (MIT) OBD2 log viewer that runs in the browser. It opens Car Scanner ELM OBD2 `.brc` recordings (the app's binary format, decoded directly) and CSV logs from Car Scanner, Torque Pro, OBDLink, OBD Fusion and similar apps, and shows every sensor as a chart, an engine health check, trip figures (distance, fuel used, average consumption in km/L) and an OBD2 fault code (DTC) decoder. It is one HTML file with no dependencies, no build step and no upload: files are read on the user's device.
+
+Key facts:
+
+- Use: download the repository and open `viewer/index.html` in a browser, or run `node dev-server.mjs` and open `http://localhost:5180/`. Choose Open File or drop a file on the page. A built-in sample trip (made-up data) shows every feature.
+- `.brc` files: Car Scanner ELM OBD2 recordings, little-endian with .NET length-prefixed strings. Header `CARSCANNERRECORD`, int32 version, 1 byte, profile, car profile, adapter, int64 .NET ticks start time. Sensor definitions start with int32 `0x00D56190`; readings with int32 `0x01274350` followed by float64 seconds, int32 sensor id and float64 value.
+- `parse_brc.py` converts a `.brc` file to CSV from the command line (Python 3, standard library only).
+- CSV layouts: Car Scanner wide (`time` column with clock times, one column per sensor named `Name (unit)`) and long (`SECONDS;PID;VALUE;UNITS`); Torque Pro `trackLog-*.csv` (reads `Device Time`, ignores `GPS Time`, `-` means no reading); OBDLink and OBD Fusion (time in seconds or as a date and time); other one-column-per-sensor CSVs, comma, semicolon or tab separated.
+- Time stamps: seconds, HH:MM:SS, ISO 8601, `29-Nov-2026 17:05:40.123`, US `11/29/2026 5:05:40 PM`, European `29.11.2026 17:05:40`, and Unix epoch seconds or milliseconds.
+- Units: US units are converted to metric (mph and m/s to km/h, °F to °C, miles to km, feet to m, psi and inHg to kPa, gallons to litres, MPG US to km/L, lb/min to g/s, lb-ft to N·m). L/100 km is shown as km/L.
+- Health checks: coolant temperature (overheating, running hot, thermostat stuck open), air-fuel mixture (AFR or lambda, lean or rich), short and long term fuel trims, warm idle speed, charging voltage, intake air and catalyst temperature, check engine light signals, recording gaps and missing sensors.
+- Charts: shared timeline with a synced crosshair, drag to zoom, overview strip, min/max bands for dense data, off-scale handling for extreme readings; works with touch on phones.
+- Fault codes: recordings contain sensor readings, not fault codes. Users paste codes (for example P0171 P0420) to get generic meanings, system, area, and generic vs maker-specific.
+- Export: CSV of charted or all sensors, one row per second, or Copy as CSV.
+- Privacy: nothing is uploaded. The last file is kept in IndexedDB for Reopen; the theme and chart selection in localStorage. Only the Barlow font loads from Google Fonts.
+- Adapters: any ELM327-compatible Bluetooth, Bluetooth LE or Wi-Fi adapter that the recording app supports.
+
+## Docs
+
+- [README](https://github.com/Mahmooodsaeed/drivetrace/blob/main/README.md): features, screenshots, use, supported apps and files, FAQ, troubleshooting
+- [Architecture](https://github.com/Mahmooodsaeed/drivetrace/blob/main/docs/ARCHITECTURE.md): parsers, the `.brc` format, CSV and time stamp handling, unit conversion, health check rules, charts, storage, export
+- [Changelog](https://github.com/Mahmooodsaeed/drivetrace/blob/main/CHANGELOG.md): what's in each version
+- [Contributing](https://github.com/Mahmooodsaeed/drivetrace/blob/main/CONTRIBUTING.md): local preview, tests, screenshots, adding a file format
+
+## Source
+
+- [The app](https://github.com/Mahmooodsaeed/drivetrace/blob/main/viewer/index.html): parsers, charts, health checks, fault code decoder, export
+- [.brc command-line reader](https://github.com/Mahmooodsaeed/drivetrace/blob/main/parse_brc.py)
+- [CSV format tests](https://github.com/Mahmooodsaeed/drivetrace/blob/main/tests/csv-formats.mjs)
+
+## Optional
+
+- [Screenshots](https://github.com/Mahmooodsaeed/drivetrace/tree/main/docs/screenshots)
+- [Screenshot generator](https://github.com/Mahmooodsaeed/drivetrace/blob/main/tools/screenshots.mjs)
+- [License (MIT)](https://github.com/Mahmooodsaeed/drivetrace/blob/main/LICENSE)
