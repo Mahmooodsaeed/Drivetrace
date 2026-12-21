@@ -1,0 +1,8 @@
+# Personal car data: recordings, exports and reports made from them
+*.brc
+*.csv
+trip-report.html
+
+# Python
+__pycache__/
+*.pyc
