@@ -18,11 +18,11 @@
     "data-logger",
     "vanilla-js"
   ],
-  "homepage": "https://mahmooodsaeed.github.io/drivetrace/",
-  "bugs": "https://github.com/Mahmooodsaeed/drivetrace/issues",
+  "homepage": "https://mahmooodsaeed.github.io/Drivetrace/",
+  "bugs": "https://github.com/Mahmooodsaeed/Drivetrace/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Mahmooodsaeed/drivetrace.git"
+    "url": "git+https://github.com/Mahmooodsaeed/Drivetrace.git"
   },
   "license": "MIT",
   "author": "Mahmood Saeed",

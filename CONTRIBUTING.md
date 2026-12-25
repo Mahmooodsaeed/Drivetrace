@@ -23,7 +23,7 @@ Then open <http://localhost:5180/> and choose **Try a Sample Trip**.
    ```
 5. Add a line to `CHANGELOG.md`.
 
-Every push and pull request runs the tests (`.github/workflows/tests.yml`). A push to `main` that changes `viewer/` is then published to <https://mahmooodsaeed.github.io/drivetrace/> by `.github/workflows/pages.yml`, which builds the site with `node tools/build-site.mjs` and runs the browser test on that exact build first. If you change the logo, run `node tools/icons.mjs` to update the app icons.
+Every push and pull request runs the tests (`.github/workflows/tests.yml`). A push to `main` that changes `viewer/` is then published to <https://mahmooodsaeed.github.io/Drivetrace/> by `.github/workflows/pages.yml`, which builds the site with `node tools/build-site.mjs` and runs the browser test on that exact build first. If you change the logo, run `node tools/icons.mjs` to update the app icons.
 
 ## Code notes
 
@@ -35,7 +35,7 @@ Every push and pull request runs the tests (`.github/workflows/tests.yml`). A pu
 
 ## Adding a new app's file format
 
-Open a [file format issue](https://github.com/Mahmooodsaeed/drivetrace/issues/new?template=file_format.md) with the app's name and the file's header row and first few data rows. That's usually enough to add it. Please remove GPS positions, VINs and anything else private first.
+Open a [file format issue](https://github.com/Mahmooodsaeed/Drivetrace/issues/new?template=file_format.md) with the app's name and the file's header row and first few data rows. That's usually enough to add it. Please remove GPS positions, VINs and anything else private first.
 
 ## Reporting bugs
 

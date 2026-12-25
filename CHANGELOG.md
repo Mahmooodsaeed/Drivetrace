@@ -27,7 +27,7 @@
 
 ## 1.0.0 (2026-12-21)
 
-First public release, online at <https://mahmooodsaeed.github.io/drivetrace/>.
+First public release, online at <https://mahmooodsaeed.github.io/Drivetrace/>.
 
 - **Files:** Car Scanner ELM OBD2 `.brc` recordings decoded directly, Car Scanner CSV exports (wide and long), Torque Pro `trackLog` CSVs, OBDLink and OBD Fusion CSV logs, and other CSVs with one column per sensor.
 - **Time stamps:** seconds, clock times, ISO, `29-Nov-2026 17:05:40.123`, US dates with AM/PM, European dotted dates and Unix epoch numbers, with day-first or month-first worked out from the file.

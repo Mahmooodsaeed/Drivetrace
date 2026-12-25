@@ -7,11 +7,11 @@
 **A free OBD2 log viewer that runs in your browser.**<br>
 Open a Car Scanner `.brc` recording or a CSV log from Torque Pro, OBDLink or OBD Fusion, and see every sensor as a chart, an engine health check, trip figures and a fault code decoder.
 
-### [▶ Open DriveTrace](https://mahmooodsaeed.github.io/drivetrace/)
+### [▶ Open DriveTrace](https://mahmooodsaeed.github.io/Drivetrace/)
 
 [Features](#features) · [Screenshots](#screenshots) · [Use it](#use-it) · [Supported apps](#supported-apps-and-files) · [FAQ](#faq) · [Support](#-support)
 
-[![Open DriveTrace](https://img.shields.io/badge/open-DriveTrace-34d399)](https://mahmooodsaeed.github.io/drivetrace/)
+[![Open DriveTrace](https://img.shields.io/badge/open-DriveTrace-34d399)](https://mahmooodsaeed.github.io/Drivetrace/)
 ![License: MIT](https://img.shields.io/badge/license-MIT-34d399)
 ![No build step](https://img.shields.io/badge/build-none-5ab8ff)
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-f3b54a)
@@ -26,7 +26,7 @@ DriveTrace is an **OBD2 data log viewer and analyser** for trips recorded with a
 
 It's the easy way to **open a Car Scanner `.brc` file on a computer**: the app's own recording format is decoded directly, with no export step. Torque Pro, OBDLink and OBD Fusion CSV logs work too.
 
-**[Open DriveTrace](https://mahmooodsaeed.github.io/drivetrace/)** on a computer or phone. It's one HTML file. There's no install, no account and no upload: your recordings are read in the browser and never leave your device.
+**[Open DriveTrace](https://mahmooodsaeed.github.io/Drivetrace/)** on a computer or phone. It's one HTML file. There's no install, no account and no upload: your recordings are read in the browser and never leave your device.
 
 ## Features
 
@@ -93,12 +93,12 @@ It's the easy way to **open a Car Scanner `.brc` file on a computer**: the app's
 
 ## Use it
 
-1. Open **<https://mahmooodsaeed.github.io/drivetrace/>** in Chrome, Edge, Firefox or Safari.
+1. Open **<https://mahmooodsaeed.github.io/Drivetrace/>** in Chrome, Edge, Firefox or Safari.
 2. Choose **Open File** or drop a recording on the page. No file to hand? Choose **Try a Sample Trip**.
 
 **On a phone:** open the same link and choose **Install app** or **Add to Home screen** (Chrome's ⋮ menu, or Safari's Share menu). DriveTrace then opens from its own icon and works offline. Open a recording with **Open File**, or on Android share it to DriveTrace from another app (see below).
 
-**Offline or on your own computer:** download the repository (Code → Download ZIP, or `git clone https://github.com/Mahmooodsaeed/drivetrace.git`) and open `viewer/index.html`. Or run `node dev-server.mjs` (Node.js 18 or newer) and open <http://localhost:5180/>.
+**Offline or on your own computer:** download the repository (Code → Download ZIP, or `git clone https://github.com/Mahmooodsaeed/Drivetrace.git`) and open `viewer/index.html`. Or run `node dev-server.mjs` (Node.js 18 or newer) and open <http://localhost:5180/>.
 
 ### Getting a recording out of your app
 
@@ -131,12 +131,12 @@ Time stamps can be ISO (`2026-11-29 17:05:40`), `29-Nov-2026 17:05:40.123`, `11/
 
 **Which OBD2 adapter?** DriveTrace reads the app's file, so any adapter your app works with is fine: ELM327-compatible Bluetooth, Bluetooth LE or Wi-Fi adapters such as the OBDLink MX+ and CX, vLinker and Vgate iCar Pro.
 
-> The Torque Pro, OBDLink and OBD Fusion layouts were built from the apps' documentation and are covered by tests with sample files. If one of your logs doesn't open, please [open a file format issue](https://github.com/Mahmooodsaeed/drivetrace/issues/new?template=file_format.md) with the file's first few lines.
+> The Torque Pro, OBDLink and OBD Fusion layouts were built from the apps' documentation and are covered by tests with sample files. If one of your logs doesn't open, please [open a file format issue](https://github.com/Mahmooodsaeed/Drivetrace/issues/new?template=file_format.md) with the file's first few lines.
 
 ## FAQ
 
 **How do I open a `.brc` file on my computer?**
-Open [DriveTrace](https://mahmooodsaeed.github.io/drivetrace/) and drop the `.brc` file on the page. A `.brc` file is a Car Scanner ELM OBD2 recording: a binary file that normally only the app can read. DriveTrace decodes it in the browser. The layout is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-brc-format).
+Open [DriveTrace](https://mahmooodsaeed.github.io/Drivetrace/) and drop the `.brc` file on the page. A `.brc` file is a Car Scanner ELM OBD2 recording: a binary file that normally only the app can read. DriveTrace decodes it in the browser. The layout is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-brc-format).
 
 **Can I convert a `.brc` file to CSV or Excel?**
 Yes. Open it in DriveTrace and use **Export → All Sensors** for a CSV with one row per second, or run `parse_brc.py` to get every reading.
@@ -182,7 +182,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works and the `.brc`
 
 ## Troubleshooting
 
-- **"No readings were found in it"**: the file isn't a layout DriveTrace knows yet. Please [open a file format issue](https://github.com/Mahmooodsaeed/drivetrace/issues/new?template=file_format.md) with the header row and a few data rows. Remove anything private, such as GPS positions.
+- **"No readings were found in it"**: the file isn't a layout DriveTrace knows yet. Please [open a file format issue](https://github.com/Mahmooodsaeed/Drivetrace/issues/new?template=file_format.md) with the header row and a few data rows. Remove anything private, such as GPS positions.
 - **Times are a few hours off**: logs with Unix epoch or `Z` time stamps are shown in your computer's time zone. Open the file on a computer set to the zone where you drove.
 - **Day and month look swapped**: DriveTrace picks day-first or month-first from the first date with a day above 12. If every day in the file is 12 or lower, slashed dates are read month-first.
 - **A US unit wasn't converted**: please open an issue with the column name, for example `Fuel rate (gal/hr)`.

@@ -4,7 +4,7 @@ DriveTrace runs entirely in your browser:
 
 - **Your files are never uploaded.** Recordings are read with the browser's File API and processed on your device.
 - The **last file you opened** is kept in the browser's IndexedDB so **Reopen** can load it again, and your chart selection and theme are kept in `localStorage`. Anyone who can use that browser profile can see them. Clear the site's data to remove them.
-- The online version at <https://mahmooodsaeed.github.io/drivetrace/> is served by **GitHub Pages**, which may keep standard server logs of page visits. Your recordings are never sent there.
+- The online version at <https://mahmooodsaeed.github.io/Drivetrace/> is served by **GitHub Pages**, which may keep standard server logs of page visits. Your recordings are never sent there.
 - The only other network request is the **Barlow** font from Google Fonts. There's no analytics and no tracking.
 - The online version sends a **Content Security Policy** that only allows DriveTrace's own scripts and the font, so injected scripts can't run and the page can't connect anywhere.
 - **Inside Claude.** The author also keeps a copy as a Claude artifact. There, the page runs in a sandboxed frame that can't start downloads, so the Download buttons use Claude's download API (`window.claude`). In any other browser that object doesn't exist and the code never runs.

@@ -114,7 +114,7 @@ Checks only run on sensors that are present, and most only count readings once t
 
 ## Hosting
 
-`viewer/` is the whole site. `tools/build-site.mjs` copies it with the link preview image (`docs/screenshots/social-preview.jpg`, served as `og-image.jpg` at 2400 × 1260, LinkedIn's 1.91:1 shape) and the logo, and adds a Content Security Policy. `.github/workflows/pages.yml` runs the parser tests, builds the site, runs the browser test on that build, and deploys it to GitHub Pages at <https://mahmooodsaeed.github.io/drivetrace/>.
+`viewer/` is the whole site. `tools/build-site.mjs` copies it with the link preview image (`docs/screenshots/social-preview.jpg`, served as `og-image.jpg` at 2400 × 1260, LinkedIn's 1.91:1 shape) and the logo, and adds a Content Security Policy. `.github/workflows/pages.yml` runs the parser tests, builds the site, runs the browser test on that build, and deploys it to GitHub Pages at <https://mahmooodsaeed.github.io/Drivetrace/>.
 
 - `index.html` carries the search and link-preview tags: description, canonical URL, Open Graph and Twitter card, and `WebApplication` structured data.
 - `manifest.webmanifest` and the icons (`tools/icons.mjs` renders them) give DriveTrace its name and icon when added to a phone's home screen.

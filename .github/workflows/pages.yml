@@ -1,4 +1,4 @@
-# Publishes viewer/ to GitHub Pages at https://mahmooodsaeed.github.io/drivetrace/ once every test passes.
+# Publishes viewer/ to GitHub Pages at https://mahmooodsaeed.github.io/Drivetrace/ once every test passes.
 name: Deploy to GitHub Pages
 
 on:
