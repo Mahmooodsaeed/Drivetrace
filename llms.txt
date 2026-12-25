@@ -14,6 +14,7 @@ Key facts:
 - Charts: shared timeline with a synced crosshair, drag to zoom, overview strip, min/max bands for dense data, off-scale handling for extreme readings; works with touch on phones.
 - Fault codes: recordings contain sensor readings, not fault codes. Users paste codes (for example P0171 P0420) to get generic meanings, system, area, and generic vs maker-specific.
 - Export: CSV of charted or all sensors, one row per second, or Copy as CSV.
+- Installed app: it can be added to the home screen, works offline (service worker), and on Android appears in the Share menu for .brc and CSV files, so Car Scanner can send a recording straight to it.
 - Privacy: nothing is uploaded. The last file is kept in IndexedDB for Reopen; the theme and chart selection in localStorage. Only the Barlow font loads from Google Fonts.
 - Adapters: any ELM327-compatible Bluetooth, Bluetooth LE or Wi-Fi adapter that the recording app supports.
 

@@ -753,6 +753,18 @@ $('modeBtn').onclick=()=>{const m=effMode()==='dark'?'light':'dark';root.dataset
 const themeObs=new MutationObserver(()=>{syncMode();drawAll()});themeObs.observe(root,{attributes:true,attributeFilter:['data-theme','data-mode']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncMode();drawAll()});syncMode();
 if(window.claude?.use)window.claude.use('downloads').then(x=>{dlApi=x;if(!x){$('dlSel').hidden=true;$('dlAll').hidden=true}});
+
+/* ---------- installed app: offline use and Android's Share menu ---------- */
+/* sw.js keeps a copy of the page for offline use, and receives files shared from apps such as Car Scanner. A shared
+   file waits in the browser's cache until this page opens it at ?shared=1, then it's deleted. */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(new URLSearchParams(location.search).has('shared')){
+  history.replaceState(null,'',location.pathname);
+  (async()=>{try{const c=await caches.open('dt-share'),r=await c.match('shared-file');
+    if(!r)return fail('The shared file didn\u2019t arrive. Try sharing it again, or choose it with Open File.');
+    const b=await r.blob(),name=decodeURIComponent(r.headers.get('x-name')||'shared-file');await c.delete('shared-file');
+    await openFile(new File([b],name,{type:b.type}))}catch(e){fail('Couldn\u2019t open the shared file. Choose it with Open File instead.')}})()}
 }
 </script>
 </body>

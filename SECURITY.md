@@ -9,6 +9,8 @@ DriveTrace runs entirely in your browser:
 - The online version sends a **Content Security Policy** that only allows DriveTrace's own scripts and the font, so injected scripts can't run and the page can't connect anywhere.
 - **Inside Claude.** The author also keeps a copy as a Claude artifact. There, the page runs in a sandboxed frame that can't start downloads, so the Download buttons use Claude's download API (`window.claude`). In any other browser that object doesn't exist and the code never runs.
 
+- A **service worker** keeps a copy of the page, its icons and the font so DriveTrace works offline. When you share a recording to DriveTrace from another app on Android, the file goes to that service worker on your phone, waits in the browser's cache until the page opens it, and is then deleted. It is never sent anywhere.
+
 Recordings can contain GPS positions and your car's details. Think twice before attaching one to a public issue.
 
 ## Reporting a vulnerability

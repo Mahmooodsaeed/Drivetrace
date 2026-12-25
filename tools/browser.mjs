@@ -94,5 +94,8 @@ export async function startBrowser({ port = 5181, debugPort = 9341, siteDir } = 
   await send('Runtime.enable');
   await send('Log.enable');
 
-  return { origin, send, on, once, evaluate, go, close, sleep };
+  // Stops the web server while the browser keeps running, to test what still works offline.
+  const stopServer = async () => { server.kill(); await sleep(300); };
+
+  return { origin, send, on, once, evaluate, go, close, sleep, stopServer };
 }

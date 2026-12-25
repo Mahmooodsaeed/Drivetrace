@@ -104,6 +104,42 @@ try {
     ok(card.height < 170, 'card height ' + card.height);
   });
 
+  // Installed app: the service worker takes control, files shared from another app open, and the page works offline.
+  const sw = await page(`const reg = await Promise.race([navigator.serviceWorker.ready, wait(8000).then(() => null)]);
+    return { active: !!reg?.active, scope: reg?.scope || '' }`);
+  await b.go('/');
+  const controlled = await page(`return !!navigator.serviceWorker.controller`);
+  T.check('Service worker installs and controls the page', (ok) => {
+    ok(sw.active, 'no active service worker');
+    ok(controlled, 'page not controlled after a reload');
+  });
+
+  // Android's Share menu sends the file as a form POST to share-target. This does the same from a blank page.
+  const shareCsv = ['time_s,Vehicle speed (km/h),Engine RPM (rpm)', ...Array.from({ length: 120 }, (_, i) => `${i},${i < 20 ? 0 : 50},${i < 20 ? 750 : 1900}`)].join('\n');
+  await b.send('Page.navigate', { url: 'about:blank' });
+  await b.sleep(300);
+  const arrived = b.once('Page.loadEventFired');
+  await b.evaluate(`(() => { const f = document.createElement('form'); f.method = 'post'; f.enctype = 'multipart/form-data'; f.action = ${JSON.stringify(b.origin + '/share-target')};
+    const i = document.createElement('input'); i.type = 'file'; i.name = 'file'; const dt = new DataTransfer();
+    dt.items.add(new File([${JSON.stringify(shareCsv)}], 'shared-trip.csv', { type: 'text/csv' })); i.files = dt.files;
+    f.append(i); document.body.append(f); f.submit(); })()`);
+  await arrived;
+  const shared = await page(`for (let i = 0; i < 40 && $("app").hidden; i++) await wait(100); await wait(300);
+    return { url: location.href, meta: $('meta').innerText, left: !!(await (await caches.open('dt-share')).match('shared-file')) }`);
+  T.check('A file shared from another app opens', (ok) => {
+    ok(/shared-trip\.csv/.test(shared.meta), 'meta: ' + shared.meta.replace(/\n/g, ' · '));
+    ok(!/shared=/.test(shared.url), 'address still has ?shared: ' + shared.url);
+    ok(!shared.left, 'the shared file was left in the cache');
+  });
+
+  await b.stopServer();
+  await b.go('/');
+  const offline = await page(`$('sampleBtn').click(); await wait(800); return { title: document.title, readouts: $('readouts').innerText }`).catch((e) => ({ error: e.message }));
+  T.check('Works offline once visited', (ok) => {
+    ok(!offline.error, 'page failed offline: ' + offline.error);
+    ok(/DriveTrace/.test(offline.title || '') && /km\/L/.test(offline.readouts || ''), 'offline page: ' + JSON.stringify(offline).slice(0, 160));
+  });
+
   T.check('No console errors, script exceptions or security policy violations', (ok) => ok(problems.length === 0, problems.join('\n      ')));
 } finally {
   await b.close();

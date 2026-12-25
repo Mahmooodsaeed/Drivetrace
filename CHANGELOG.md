@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (2026-12-25)
+
+- **Works offline:** a service worker keeps a copy of DriveTrace, so once you've opened it, it opens and works with no connection.
+- **Android Share menu:** installed DriveTrace appears when you share a `.brc` or CSV file, so Car Scanner can send a recording straight to it. The file stays on your phone.
+- Tests cover installing the service worker, a shared file arriving, and the page working with the server switched off.
+
 ## 1.0.3 (2026-12-21)
 
 - **Link previews:** the image shown when the site is shared is now the light opening screen, at 2400 × 1260 (LinkedIn's shape) with the content filling the frame, served as `og-image.jpg`.

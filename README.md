@@ -67,6 +67,7 @@ It's the easy way to **open a Car Scanner `.brc` file on a computer**: the app's
 **Everything else**
 - **Light and dark mode**, remembered between visits.
 - **Works on phones:** slide along a chart to read values.
+- **Install it like an app:** add it to your home screen and it opens full screen and **works offline**. On Android it also appears in the **Share** menu, so Car Scanner can send a recording straight to it.
 - **Private by design:** files are read on your device and never uploaded. No analytics, no tracking.
 
 ## Screenshots
@@ -95,13 +96,13 @@ It's the easy way to **open a Car Scanner `.brc` file on a computer**: the app's
 1. Open **<https://mahmooodsaeed.github.io/drivetrace/>** in Chrome, Edge, Firefox or Safari.
 2. Choose **Open File** or drop a recording on the page. No file to hand? Choose **Try a Sample Trip**.
 
-**On a phone:** open the same link, tap **Open File** and pick the recording from Files, Downloads or Google Drive. Use **Add to Home screen** (Chrome's ⋮ menu, or Safari's Share menu) to keep DriveTrace one tap away.
+**On a phone:** open the same link and choose **Install app** or **Add to Home screen** (Chrome's ⋮ menu, or Safari's Share menu). DriveTrace then opens from its own icon and works offline. Open a recording with **Open File**, or on Android share it to DriveTrace from another app (see below).
 
 **Offline or on your own computer:** download the repository (Code → Download ZIP, or `git clone https://github.com/Mahmooodsaeed/drivetrace.git`) and open `viewer/index.html`. Or run `node dev-server.mjs` (Node.js 18 or newer) and open <http://localhost:5180/>.
 
 ### Getting a recording out of your app
 
-- **Car Scanner ELM OBD2:** turn on data recording, drive, then disconnect to save the file. In the recordings list, share the recording as **BRC** (best) or **CSV**: long-press it on Android, or swipe it and choose More → Share on iPhone. Send it to yourself by email, Google Drive or another cloud service.
+- **Car Scanner ELM OBD2:** turn on data recording, drive, then disconnect to save the file. In the recordings list, share the recording as **BRC** (best) or **CSV**: long-press it on Android, or swipe it and choose More → Share on iPhone. On Android, once DriveTrace is installed, pick **DriveTrace** in the Share menu and the recording opens straight away. Otherwise send it to yourself by email, Google Drive or another cloud service.
 - **Torque Pro:** turn on logging to a file in Torque's data logging settings. Each trip is saved as `trackLog-….csv`, which you can copy from the phone or share from the app.
 - **OBDLink:** CSV logs are under Logs → Files; tap a trip and choose Share. A binary data log can be converted to CSV with its Share button.
 - **OBD Fusion:** turn on CSV logging, then share the file from the app's logs.
@@ -156,14 +157,15 @@ Any car your OBD2 app can read: petrol cars sold in the US since 1996 and in the
 DriveTrace shows fuel consumption as kilometres per litre and converts L/100 km and US MPG sensors to it, so trips from different apps compare directly.
 
 **Does it work offline?**
-The online version needs a connection to load. For offline use, download the repository and open `viewer/index.html`: it works without an internet connection, and only the font falls back to your system's font.
+Yes. Once you've opened DriveTrace, the browser keeps a copy, so it opens and works with no connection, installed or not. You can also download the repository and open `viewer/index.html` straight from disk.
 
 ## Project layout
 
 ```
 viewer/                 the site published to GitHub Pages
   index.html            the whole app: parsers, charts, health checks and fault code decoder
-  manifest.webmanifest  name and icons for Add to Home screen
+  manifest.webmanifest  name, icons and Share menu entry for the installed app
+  sw.js                 service worker: offline copy and files shared from other apps
   sitemap.xml           for search engines
 parse_brc.py            command-line .brc reader and CSV converter
 dev-server.mjs          local preview at http://localhost:5180/

@@ -27,6 +27,7 @@ const policy = [
   'font-src https://fonts.gstatic.com',
   "img-src 'self' data: blob:",
   "manifest-src 'self'",
+  "worker-src 'self'", // sw.js: offline copy and Android's Share menu
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');

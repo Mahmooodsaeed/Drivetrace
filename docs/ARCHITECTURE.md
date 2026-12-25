@@ -119,7 +119,9 @@ Checks only run on sensors that are present, and most only count readings once t
 - `index.html` carries the search and link-preview tags: description, canonical URL, Open Graph and Twitter card, and `WebApplication` structured data.
 - `manifest.webmanifest` and the icons (`tools/icons.mjs` renders them) give DriveTrace its name and icon when added to a phone's home screen.
 - `sitemap.xml` lists the page for search engines.
-- The **Content Security Policy** (`tools/csp.mjs`) allows the page's inline scripts by their SHA-256 hashes, worked out from the built file, plus Google Fonts and the page's own images. Anything injected into the page can't run, and the page can't connect anywhere. It is added only to the built site, so `viewer/index.html` still opens straight from disk.
+- `sw.js`, the **service worker**, makes DriveTrace work offline and receives shared files. It saves the page, manifest and icons on install. The page itself is network-first, so updates arrive at once, with the saved copy used when offline. Its own files and Google Fonts are cache-first. `tools/build-site.mjs` stamps it with a version made from every file in the build, so each release replaces the saved copy.
+- **Share menu (Android):** the manifest's `share_target` lists DriveTrace for `.brc` and CSV files. Android posts the shared file to `share-target`; the service worker keeps it in the `dt-share` cache and redirects to `?shared=1`, where the page opens it with the same code as Open File and then deletes it.
+- The **Content Security Policy** (`tools/csp.mjs`) allows the page's inline scripts by their SHA-256 hashes, worked out from the built file, plus Google Fonts, the page's own images and its service worker (`worker-src 'self'`). Anything injected into the page can't run, and the page can't connect anywhere. It is added only to the built site, so `viewer/index.html` still opens straight from disk.
 
 ## Export
 

@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "DriveTrace – OBD2 Log Viewer",
   "short_name": "DriveTrace",
   "description": "Open Car Scanner .brc recordings or Torque Pro, OBDLink and OBD Fusion CSV logs: charts for every sensor, an engine health check, trip figures in km/L and a fault code decoder.",
@@ -13,5 +14,18 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+  ],
+  "share_target": {
+    "action": "share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [".brc", ".csv", "text/csv", "text/comma-separated-values", "application/csv", "application/vnd.ms-excel", "text/plain", "application/octet-stream"]
+        }
+      ]
+    }
+  }
 }
