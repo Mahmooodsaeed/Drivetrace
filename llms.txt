@@ -5,7 +5,7 @@
 Key facts:
 
 - Use: open https://mahmooodsaeed.github.io/Drivetrace/ in any browser, on a computer or phone (it can be added to the home screen). For offline use, download the repository and open `viewer/index.html`, or run `node dev-server.mjs` and open `http://localhost:5180/`. Choose Open File or drop a file on the page. A built-in sample trip (made-up data) shows every feature.
-- `.brc` files: Car Scanner ELM OBD2 recordings, little-endian with .NET length-prefixed strings. Header `CARSCANNERRECORD`, int32 version, 1 byte, profile, car profile, adapter, int64 .NET ticks start time. Sensor definitions start with int32 `0x00D56190`; readings with int32 `0x01274350` followed by float64 seconds, int32 sensor id and float64 value.
+- `.brc` files: Car Scanner ELM OBD2 recordings, little-endian with .NET length-prefixed strings. Header `CARSCANNERRECORD`, int32 version, 1 byte, car name, connection profile, adapter, int64 .NET ticks start time. Sensor definitions start with int32 `0x00D56190`; readings with int32 `0x01274350` followed by float64 seconds, int32 sensor id and float64 value.
 - `parse_brc.py` converts a `.brc` file to CSV from the command line (Python 3, standard library only).
 - CSV layouts: Car Scanner wide (`time` column with clock times, one column per sensor named `Name (unit)`) and long (`SECONDS;PID;VALUE;UNITS`); Torque Pro `trackLog-*.csv` (reads `Device Time`, ignores `GPS Time`, `-` means no reading); OBDLink and OBD Fusion (time in seconds or as a date and time); other one-column-per-sensor CSVs, comma, semicolon or tab separated.
 - Time stamps: seconds, HH:MM:SS, ISO 8601, `29-Nov-2026 17:05:40.123`, US `11/29/2026 5:05:40 PM`, European `29.11.2026 17:05:40`, and Unix epoch seconds or milliseconds.

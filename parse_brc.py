@@ -1,6 +1,6 @@
 """Parser for Car Scanner ELM OBD2 recordings (.brc, 'CARSCANNERRECORD' v2).
 Layout (little-endian, .NET BinaryWriter strings):
-  header: str 'CARSCANNERRECORD', int32 version, 1 byte, str profile, str car, str adapter, int64 .NET ticks
+  header: str 'CARSCANNERRECORD', int32 version, 1 byte, str car name, str connection profile, str adapter, int64 .NET ticks
   PID def:  int32 0x00D56190, int32 pid, str name, str short, int32 unit
   sample:   int32 0x01274350, double t_seconds, int32 pid, double value
 """
@@ -23,8 +23,8 @@ def parse(path):
     ver, = struct.unpack_from('<i', b, p); p += 4
     p += 1  # unknown byte
     hdr = {'magic': magic, 'version': ver}
-    hdr['profile'], p = rstr(b, p)
-    hdr['car'], p = rstr(b, p)
+    hdr['car'], p = rstr(b, p)  # the car's name in Car Scanner ('My car' by default)
+    hdr['profile'], p = rstr(b, p)  # the connection profile, e.g. 'Toyota OBD-II / EOBD ~2006-2009 CAN + extra sensors'
     hdr['adapter'], p = rstr(b, p)
     ticks, = struct.unpack_from('<q', b, p); p += 8
     hdr['start'] = datetime.datetime(1, 1, 1) + datetime.timedelta(microseconds=(ticks & 0x3FFFFFFFFFFFFFFF) // 10)

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1 (2026-12-28)
+
+Fixes from a recording made with Car Scanner's "Toyota OBD-II / EOBD ~2006-2009 CAN + extra sensors" profile.
+
+- **Fuel trims:** sensors named "Short term fuel % trim - Bank 1" are now checked and charted. Before, the health check skipped them and Key Sensors charted the rear oxygen sensor's own trim instead.
+- **Cold engine:** when coolant never reaches 75 °C, the health check says which checks it skipped (fuel trims, idle speed, air-fuel mixture) instead of leaving them out silently.
+- **Car name:** the name you give your car in Car Scanner, such as "Altis 1.6", is shown next to the profile. The default "My car" is hidden. The header's first two strings were swapped before.
+- **Units:** pressure (kPa), RPM, timing advance (°) and oxygen sensor current (mA) codes are recognised, and "Engine RPM x1000" is labelled ×1000 rpm.
+- **Repeated names:** a profile that reads the same value twice under one name shows the second as "Name (2)".
+- **Trip figures:** a top speed of 0 and fuel used that rounds to 0.0 L are no longer shown.
+
 ## 1.1.0 (2026-12-25)
 
 - **Works offline:** a service worker keeps a copy of DriveTrace, so once you've opened it, it opens and works with no connection.

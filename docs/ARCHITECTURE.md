@@ -19,12 +19,13 @@ Car Scanner ELM OBD2 recordings ("CARSCANNERRECORD" version 2), worked out from 
 
 | Part | Layout |
 |---|---|
-| Header | string `CARSCANNERRECORD`, int32 version, 1 byte, strings for profile, car profile and adapter, int64 .NET ticks for the start time |
+| Header | string `CARSCANNERRECORD`, int32 version, 1 byte, strings for the car's name in Car Scanner ("My car" by default), the connection profile and the adapter, int64 .NET ticks for the start time |
 | Sensor definition | int32 `0x00D56190`, int32 sensor id, string name, string short name, int32 unit code |
 | Reading | int32 `0x01274350`, float64 seconds from start, int32 sensor id, float64 value |
 
 - The start time is .NET ticks with the top two bits masked off: `ms = (ticks − 621355968000000000) / 10000`. It's the phone's local time, so DriveTrace reads it with UTC getters to show the time the driver saw.
-- Unit codes seen so far: 0 none, 1 km/h, 3 km, 8 g/s, 10 V, 12 L/h, 14 %, 15 °C, 20 m, 22 L/100 km, 24 L, 43 m/s², 45 hp, 46 kW. Sensors with an unknown code get a unit guessed from their name.
+- Unit codes seen so far: 0 none, 1 km/h, 3 km, 5 kPa, 6 rpm, 7 °, 8 g/s, 10 V, 12 L/h, 14 %, 15 °C, 19 mA, 20 m, 22 L/100 km, 24 L, 43 m/s², 45 hp, 46 kW. Sensors with an unknown code get a unit guessed from their name. "Engine RPM x1000" uses code 6 but its values are in thousands, so it is labelled ×1000 rpm.
+- Some profiles define two sensors with the same name (the 2006–2009 Toyota profile reads the wide-range oxygen sensor ratio twice); the second is shown as "Name (2)".
 - Bytes that match neither tag are skipped and counted. The health check mentions them if there are more than 64.
 
 ## CSV files
@@ -84,7 +85,8 @@ Checks only run on sensors that are present, and most only count readings once t
 |---|---|
 | Coolant temperature | Problem at 110 °C or more, warning at 104 °C. A drop below 75 °C after warming up suggests a thermostat stuck open |
 | Air-fuel mixture | AFR, or lambda when the median is under 3. Averages readings within 10% of 14.7 (or 1.0) while warm; a warning beyond ±3%. Readings below 8 AFR or 0.55 λ count as glitches |
-| Fuel trims | Average once warm. Warning past ±10%; problem past ±20% for long term |
+| Fuel trims | Average once warm. Warning past ±10%; problem past ±20% for long term. Matches "fuel trim" and "fuel % trim" names, but not an oxygen sensor's own trim or commanded values |
+| Engine not fully warm | When coolant never reaches 75 °C, a note names the checks that were skipped (fuel trims, idle speed, air-fuel mixture) |
 | Idle speed | RPM above 300 while stopped and warm. High above 1,000, low below 550, unsteady when the spread passes ±80 rpm |
 | Charging voltage | Control module (or adapter) voltage with the engine above 500 rpm. Low below 13 V, high above 15 V |
 | Intake air temperature | Warning above 70 °C |

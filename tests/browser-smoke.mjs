@@ -83,12 +83,31 @@ try {
     ok(torque.sensors.includes('Speed (OBD)') && !torque.sensors.some((s) => /time/i.test(s)), 'sensors: ' + torque.sensors.join(', '));
   });
 
+  // Car Scanner's 2006-2009 Toyota profile names trims "Short term fuel % trim - Bank 1", and also logs the rear oxygen
+  // sensor's own trim, which must not be judged as an engine fuel trim.
+  const trimCsv = (coolant) => ['time_s,Vehicle speed (km/h),Engine RPM (rpm),Engine coolant temperature (°C),Short term fuel % trim - Bank 1 (%),Long term fuel % trim - Bank 1 (%),Oxygen sensor 2 Bank 1 Short term fuel trim (%)',
+    ...Array.from({ length: 300 }, (_, i) => `${i},${i < 60 ? 0 : 50},${i < 60 ? 760 + (i % 3) : 1900},${coolant},${i % 2 ? -3 : -2},-3.9,99.2`)].join('\n');
+  const readTrims = `return { findings: [...document.querySelectorAll('#findings li')].map((l) => l.innerText.replace(/\\s+/g, ' ')),
+    charted: [...document.querySelectorAll('#charts h3, #charts .ch b, #charts header b')].map((x) => x.textContent) }`;
+  const warmTrims = await page(`localStorage.removeItem('csv.sel'); await open('trims-warm.csv', ${JSON.stringify(trimCsv(90))}); ${readTrims}`);
+  T.check('Fuel trims named "fuel % trim" are checked and charted; the oxygen sensor trim is not', (ok) => {
+    ok(warmTrims.findings.some((f) => /Short Term Fuel % Trim - Bank 1.*-2\.5%/i.test(f)), 'no short term trim finding: ' + warmTrims.findings.join(' | '));
+    ok(warmTrims.findings.some((f) => /Long Term Fuel % Trim - Bank 1.*-3\.9%/i.test(f)), 'no long term trim finding');
+    ok(!warmTrims.findings.some((f) => /oxygen/i.test(f)), 'oxygen sensor trim was judged: ' + warmTrims.findings.join(' | '));
+    ok(warmTrims.charted.includes('Short term fuel % trim - Bank 1') && warmTrims.charted.includes('Long term fuel % trim - Bank 1') && !warmTrims.charted.some((c) => /oxygen sensor 2/i.test(c)), 'charted: ' + warmTrims.charted.join(', '));
+  });
+  const coldTrims = await page(`await open('trims-cold.csv', ${JSON.stringify(trimCsv(50))}); ${readTrims}`);
+  T.check('A recording that never warms up says which checks were skipped', (ok) => {
+    ok(coldTrims.findings.some((f) => /Engine Not Fully Warm.*peaked at 50\.0 °C.*fuel trims and idle speed checks need 75 °C/i.test(f)), 'findings: ' + coldTrims.findings.join(' | '));
+    ok(!coldTrims.findings.some((f) => /Fuel % Trim - Bank 1: |Averaged.*once warm/i.test(f)), 'cold trims were judged');
+  });
+
   await b.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await b.go('/');
   const phone = await page(`$('sampleBtn').click(); await wait(800); return { over: document.documentElement.scrollWidth - document.documentElement.clientWidth, reopen: $('reopenBtn').textContent }`);
   T.check('Phone width: no sideways scrolling, and Reopen remembers the last file', (ok) => {
     ok(phone.over <= 0, 'page is wider than the screen by ' + phone.over + ' px');
-    ok(/trackLog/.test(phone.reopen), 'reopen button: ' + phone.reopen);
+    ok(/trims-cold\.csv/.test(phone.reopen), 'reopen button: ' + phone.reopen);
   });
 
   // On phones each All Sensors row is a card: the figures sit inside it, lined up under the sensor name.

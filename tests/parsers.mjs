@@ -14,7 +14,8 @@ const str = (s) => { const b = enc.encode(s), len = []; let n = b.length; do { l
 const num = (bytes, set, v) => { const b = new Uint8Array(bytes); new DataView(b.buffer)[set](0, v, true); return [...b]; };
 const i32 = (v) => num(4, 'setInt32', v), f64 = (v) => num(8, 'setFloat64', v);
 const ticks = (ms) => num(8, 'setBigUint64', (BigInt(ms) * 10000n + 621355968000000000n) | (2n << 62n)); // kind bits set, as .NET writes them
-const header = (startMs) => [...str('CARSCANNERRECORD'), ...i32(2), 0, ...str('Toyota OBD-II test profile'), ...str('Test car'), ...str('Test adapter'), ...ticks(startMs)];
+// After the version: the car's name in Car Scanner, then the connection profile, then the adapter.
+const header = (startMs) => [...str('CARSCANNERRECORD'), ...i32(2), 0, ...str('Test car'), ...str('Toyota OBD-II test profile'), ...str('Test adapter'), ...ticks(startMs)];
 const def = (id, name, unit) => [...i32(0x00D56190), ...i32(id), ...str(name), ...str(name.slice(0, 6)), ...i32(unit)];
 const smp = (t, id, v) => [...i32(0x01274350), ...f64(t), ...i32(id), ...f64(v)];
 const brc = (bytes) => new Uint8Array(bytes).buffer;
@@ -56,6 +57,17 @@ T.check('.brc: a long sensor name (two-byte length prefix)', (ok) => {
   const long = 'Very long sensor name '.repeat(8).trim();
   const d = finish(parseBrc(brc([...header(start), ...def(9, long, 10), ...smp(0, 9, 14.1), ...smp(1, 9, 14.2)])));
   ok(d.sensors[0]?.name === long && d.sensors[0].unit === 'V', 'name ' + d.sensors[0]?.name.length + ' chars');
+});
+
+T.check('.brc: unit codes from the 2006-2009 Toyota profile, x1000 RPM and repeated names', (ok) => {
+  const b = [...header(start), ...def(1, 'Barometric pressure', 5), ...def(2, 'Engine RPM', 6), ...def(3, 'Engine RPM x1000', 6), ...def(4, 'Timing advance', 7),
+    ...def(5, 'Oxygen sensor 1 Wide Range Current (mA)', 19), ...def(6, 'Oxygen sensor 1 Wide Range Equivalence ratio', 0), ...def(7, 'Oxygen sensor 1 Wide Range Equivalence ratio', 0)];
+  for (let i = 0; i < 5; i++) b.push(...smp(i, 1, 94), ...smp(i, 2, 812), ...smp(i, 3, 0.812), ...smp(i, 4, 13), ...smp(i, 5, -0.01), ...smp(i, 6, 14.68), ...smp(i, 7, 14.7));
+  const s = by(finish(parseBrc(brc(b))));
+  ok(s['Barometric pressure']?.unit === 'kPa' && s['Engine RPM']?.unit === 'rpm' && s['Timing advance']?.unit === '°', 'codes 5, 6, 7');
+  ok(s['Oxygen sensor 1 Wide Range Current (mA)']?.unit === 'mA', 'code 19: ' + s['Oxygen sensor 1 Wide Range Current (mA)']?.unit);
+  ok(s['Engine RPM x1000']?.unit === '×1000 rpm', 'x1000 RPM unit: ' + s['Engine RPM x1000']?.unit);
+  ok(s['Oxygen sensor 1 Wide Range Equivalence ratio'] && s['Oxygen sensor 1 Wide Range Equivalence ratio (2)'], 'repeated name not numbered: ' + Object.keys(s).join(', '));
 });
 
 T.check('.brc: a file with no readings is refused', (ok) => {

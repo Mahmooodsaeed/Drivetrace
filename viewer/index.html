@@ -335,10 +335,10 @@ const clock=(t,sec)=>{if(D.startMs==null){const m=Math.floor(t/60);return `${Mat
 let tt;const toast=(m,ms=2800)=>{const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);if(ms)tt=setTimeout(()=>e.classList.remove('on'),ms)};
 
 /* ---------- units ---------- */
-const UNIT={0:'',1:'km/h',3:'km',8:'g/s',10:'V',12:'L/h',14:'%',15:'°C',20:'m',22:'L/100 km',24:'L',43:'m/s²',45:'hp',46:'kW'};
+const UNIT={0:'',1:'km/h',3:'km',5:'kPa',6:'rpm',7:'°',8:'g/s',10:'V',12:'L/h',14:'%',15:'°C',19:'mA',20:'m',22:'L/100 km',24:'L',43:'m/s²',45:'hp',46:'kW'};
 function guessUnit(n){n=n.toLowerCase();
   if(/rpm|engine speed/.test(n))return 'rpm';if(/temp/.test(n))return '°C';if(/voltage/.test(n))return 'V';
-  if(/fuel trim|load|throttle|pedal|egr|purge/.test(n))return '%';if(/pressure/.test(n))return 'kPa';
+  if(/fuel\s*%?\s*trim|load|throttle|pedal|egr|purge/.test(n))return '%';if(/pressure/.test(n))return 'kPa';
   if(/timing advance/.test(n))return '°';if(/speed/.test(n))return 'km/h';return ''}
 const UNAME={l:'L',kpl:'km/L','km/l':'km/L','l/hr':'L/h','l/h':'L/h',kph:'km/h','km/hr':'km/h','meters/second':'m/s','metres/second':'m/s',
   volts:'V',v:'V',deg:'°',degrees:'°',sec:'s',seconds:'s',mile:'mi',miles:'mi',gallons:'gal',feet:'ft','°c':'°C','°f':'°F','deg c':'°C','deg f':'°F',
@@ -355,7 +355,7 @@ function parseBrc(buf){
   const b=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder();let p=0;
   const str=()=>{let n=0,s=0,c;do{c=b[p++];n|=(c&127)<<s;s+=7}while(c&128&&s<35);const r=td.decode(b.subarray(p,p+n));p+=n;return r};
   const meta={};
-  try{str();meta.version=dv.getInt32(p,true);p+=5;meta.profile=str();meta.car=str();meta.adapter=str();
+  try{str();meta.version=dv.getInt32(p,true);p+=5;meta.car=str();meta.profile=str();meta.adapter=str();
     const lo=dv.getUint32(p,true),hi=dv.getUint32(p+4,true)&0x3fffffff;p+=8;
     const ms=(hi*4294967296+lo-621355968000000000)/10000;if(ms>0&&ms<4e12)meta.startMs=ms}catch(e){p=0}
   const DEF=0x00D56190,SMP=0x01274350,map=new Map();let skipped=0;
@@ -364,7 +364,10 @@ function parseBrc(buf){
     if(tag===DEF&&p+13<=b.length){const id=dv.getInt32(p+4,true);p+=8;const s=sensor(id);s.name=str();str();s.code=dv.getInt32(p,true);p+=4}
     else if(tag===SMP&&p+24<=b.length){const s=sensor(dv.getInt32(p+12,true));s.t.push(dv.getFloat64(p+4,true));s.v.push(dv.getFloat64(p+16,true));p+=24}
     else{p++;skipped++}}
-  return {meta,skipped,sensors:[...map.values()].map(s=>({...s,unit:UNIT[s.code]??guessUnit(s.name)}))}}
+  // Some profiles read the same value two ways under one name: number the repeats so each can be told apart.
+  const seen={};const sensors=[...map.values()].map(s=>{const k=s.name.toLowerCase(),n=seen[k]=(seen[k]||0)+1;let unit=UNIT[s.code]??guessUnit(s.name);
+    if(unit==='rpm'&&/x\s*1000/i.test(s.name))unit='×1000 rpm';return {...s,name:n>1?`${s.name} (${n})`:s.name,unit}});
+  return {meta,skipped,sensors}}
 
 /* ---------- time cells ----------
    Seconds from the start, HH:MM:SS clock times, date-and-time stamps (Torque Pro "29-Nov-2026 17:05:40.123",
@@ -475,7 +478,10 @@ const idx=(t,a)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<=
 const at=(s,t)=>{const i=idx(t,s.t);return i<0?NaN:s.v[i]};
 const find=(re,not)=>D.sensors.find(s=>re.test(s.name)&&!(not&&not.test(s.name)));
 const firstF=s=>{for(const v of s.v)if(fin(v))return v;return NaN},lastF=s=>{for(let i=s.v.length-1;i>=0;i--)if(fin(s.v[i]))return s.v[i];return NaN};
-const SPD=()=>find(/vehicle speed|^speed$|^speed \(obd\)$/i,/average|gps|max/i),RPM=()=>find(/engine rpm|^rpm$|engine speed/i),CT=()=>find(/coolant temp/i);
+/* Engine fuel trims, whether named "Short term fuel trim Bank 1" or "Short term fuel % trim - Bank 1". An oxygen
+   sensor's own trim and commanded values are something else. */
+const isTrim=s=>/fuel\s*%?\s*trim/i.test(s.name)&&!/commanded|oxygen|\bo2s?\d?\b/i.test(s.name);
+const SPD=()=>find(/vehicle speed|^speed$|^speed \(obd\)$/i,/average|gps|max/i),RPM=()=>find(/engine rpm|^rpm$|engine speed/i,/x\s*1000/i),CT=()=>find(/coolant temp/i);
 
 /* ---------- trip figures ---------- */
 function readouts(){
@@ -485,8 +491,8 @@ function readouts(){
   if(!(km>0)&&spd)km=speedKm(spd);
   if(km>0)r.push(['Distance',km.toFixed(km<10?1:0),'km']);
   const fuel=find(/^fuel used( \(trip\))?$/i),L=fuel?lastF(fuel)-firstF(fuel):NaN;
-  if(L>0){r.push(['Fuel used (estimated)',L.toFixed(1),'L']);if(km>1)r.push(['Average consumption',(km/L).toFixed(1),'km/L'])}
-  if(spd)r.push(['Top speed',fmtV(spd.max),spd.unit]);
+  if(L>=0.05){r.push(['Fuel used (estimated)',L.toFixed(1),'L']);if(km>1)r.push(['Average consumption',(km/L).toFixed(1),'km/L'])}
+  if(spd&&spd.max>0)r.push(['Top speed',fmtV(spd.max),spd.unit]);
   const rpm=RPM();if(rpm)r.push(['Highest RPM',fmtV(rpm.max),'rpm']);
   const ct=CT();if(ct)r.push(['Peak coolant',fmtV(ct.max),'°C']);
   $('readouts').innerHTML=r.map(([a,b,c])=>`<div><small>${esc(tc(a))}</small><strong>${esc(b)}</strong><span>${esc(c)}</span></div>`).join('')}
@@ -508,7 +514,7 @@ function checks(){
     if(n>20){const m=sum/n,dev=(m/sto-1)*100,g=gl?` ${gl} single implausible reading${gl>1?'s':''} (below ${lam?'0.55':'8'}) ignored as glitches.`:'';
       if(Math.abs(dev)<3)add('ok','Air-fuel mixture',`Averaged ${m.toFixed(lam?3:2)} ${lam?'λ':'AFR'} while the engine controls the mix (ideal ${sto}). Readings above that while coasting are normal fuel cut.`+g);
       else add('warn',`Air-fuel mixture: running ${dev>0?'lean':'rich'}`,`Averaged ${m.toFixed(lam?3:2)} against an ideal of ${sto} (${dev>0?'+':''}${dev.toFixed(1)}%).`+g)}}
-  for(const s of D.sensors.filter(s=>/fuel trim/i.test(s.name)&&!/commanded/i.test(s.name))){
+  for(const s of D.sensors.filter(isTrim)){
     let n=0,sum=0;for(let i=0;i<s.v.length;i++)if(fin(s.v[i])&&warm(s.t[i])){const k=wt(s,i);n+=k;sum+=s.v[i]*k}
     if(n<10)continue;const m=sum/n,lt=/long/i.test(s.name),a=Math.abs(m),why=m>0?'The engine computer is adding fuel, often from an air leak, a dirty air flow sensor or weak fuel delivery.':'The engine computer is removing fuel, often from a leaking injector, high fuel pressure or a faulty sensor.';
     const txt=`Averaged ${m>0?'+':''}${m.toFixed(1)}% once warm.`;
@@ -531,10 +537,12 @@ function checks(){
     const dist=/distance|time|since/i.test(s.name);
     if(s.max>0)add(dist?'warn':'bad',s.name,`Reached ${fmtV(s.max)}${s.unit?' '+s.unit:''}. The check engine light has been on; read the fault codes in the app.`);
     else add('ok',s.name,'Stayed at 0.')}
+  if(ct&&ct.max<75){const skip=[D.sensors.some(isTrim)&&'fuel trims',rpm&&spd&&'idle speed',afr&&'air-fuel mixture'].filter(Boolean);
+    if(skip.length)add('info','Engine not fully warm',`Coolant peaked at ${fmtV(ct.max)} °C. The ${skip.join(', ').replace(/, ([^,]*)$/,' and $1')} check${skip.length>1?'s need':' needs'} 75 °C or more, so ${skip.length>1?'they were':'it was'} skipped. Record a drive of 10 minutes or more once the engine is warm to check ${skip.length>1?'them':'it'}.`)}
   const big=D.sensors.reduce((a,s)=>s.n>a.n?s:a);let gap=0,gt=0;for(let i=1;i<big.t.length;i++){const g=big.t[i]-big.t[i-1];if(g>gap){gap=g;gt=big.t[i-1]}}
   if(gap>30)add('info','Recording gap',`No readings for ${fmtDur(gap)} from ${clock(gt)}; the adapter may have lost connection.`);
   if(D.skipped>64)add('info','Unrecognised data',`${D.skipped.toLocaleString('en-US')} bytes of the file weren't recognised and were skipped.`);
-  const miss=[['engine RPM',rpm],['fuel trims',D.sensors.some(s=>/fuel trim/i.test(s.name))],['coolant temperature',ct],['control module voltage',volt],['intake air temperature',iat]].filter(x=>!x[1]).map(x=>x[0]);
+  const miss=[['engine RPM',rpm],['fuel trims',D.sensors.some(isTrim)],['coolant temperature',ct],['control module voltage',volt],['intake air temperature',iat]].filter(x=>!x[1]).map(x=>x[0]);
   if(miss.length)add('info','Not in this recording',`No ${miss.join(', ')}. Add ${miss.length>1?'them':'it'} to the recorded sensors in ${D.app||'your OBD2 app'} to check ${miss.length>1?'them':'it'} too.`);
   const order={bad:0,warn:1,ok:2,info:3};out.sort((a,b)=>order[a.lv]-order[b.lv]);
   const n=out.filter(x=>x.lv==='bad'||x.lv==='warn').length;
@@ -654,8 +662,8 @@ function bindPointer(el,tAt,touchZoom){
   el.addEventListener('dblclick',()=>setView(D.t0,D.t1))}
 
 /* ---------- picker + table ---------- */
-const KEY=[/vehicle speed/i,/engine rpm|^rpm$/i,/coolant temp/i,/short.?term fuel trim/i,/long.?term fuel trim/i,/equivalence|air.?fuel|lambda/i,/^throttle position/i,/^maf|mass air flow|maf air/i,/module voltage/i,/engine load/i];
-function keySel(){const o=[];for(const re of KEY){const v=re.source.includes('voltage');const s=D.sensors.find(s=>re.test(s.name)&&(v||!/average|gps|commanded|voltage/i.test(s.name)));if(s&&!o.includes(s.id))o.push(s.id);if(o.length>=6)break}
+const KEY=[/vehicle speed/i,/engine rpm|^rpm$/i,/coolant temp/i,{trim:/short/i},{trim:/long/i},/equivalence|air.?fuel|lambda/i,/^throttle position/i,/^maf|mass air flow|maf air/i,/module voltage/i,/engine load/i];
+function keySel(){const o=[];for(const re of KEY){const s=re.trim?D.sensors.find(s=>isTrim(s)&&re.trim.test(s.name)):D.sensors.find(s=>re.test(s.name)&&!/x\s*1000/i.test(s.name)&&(re.source.includes('voltage')||!/average|gps|commanded|voltage/i.test(s.name)));if(s&&!o.includes(s.id))o.push(s.id);if(o.length>=6)break}
   return o.length?o:D.sensors.slice(0,4).map(s=>s.id)}
 function renderList(){$('list').innerHTML=D.sensors.map(s=>`<label data-n="${esc(s.name.toLowerCase())}"><input type="checkbox" data-id="${s.id}"><span>${esc(s.name)}<small>${esc(s.unit||'No unit')} · ${s.n.toLocaleString('en-US')} ${D.brc?'readings':'points'}</small></span></label>`).join('')+'<p class="nores" hidden>No sensors match.</p>';
   $('list').querySelectorAll('input').forEach(i=>i.onchange=()=>toggle(+i.dataset.id));filterList()}
@@ -691,7 +699,7 @@ function load(d){
   const byName=new Map(D.sensors.map(s=>[s.name,s.id]));sel=saved.map(n=>byName.get(n)).filter(x=>x!=null);if(!sel.length)sel=keySel();
   const m=D.meta,start=m.startMs!=null?new Date(m.startMs):null;D.startMs=m.startMs;
   const bits=[D.sample?'<b>Sample Trip</b> · made-up data to show the viewer':`<b>${esc(D.file)}</b>`];if(D.app&&!D.brc)bits.push(esc(D.app)+' log');
-  if(m.car)bits.push(esc(m.car));if(start)bits.push(esc(start.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+', '+clock(D.t0)+'–'+clock(D.t1)));
+  if(m.car&&!/^my car$/i.test(m.car))bits.push(`<b>${esc(m.car)}</b>`);if(m.profile)bits.push(esc(m.profile));if(start)bits.push(esc(start.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+', '+clock(D.t0)+'–'+clock(D.t1)));
   if(m.adapter)bits.push('Adapter: '+esc(m.adapter));
   bits.push(`${D.sensors.length} sensors · ${D.total.toLocaleString('en-US')} ${D.brc?'readings':'data points'}`);
   $('meta').innerHTML=bits.map(b=>`<span>${b}</span>`).join('');
